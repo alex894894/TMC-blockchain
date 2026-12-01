@@ -25,8 +25,7 @@ from tmc_transaction import (
 from abci.types import RequestCheckTx
 from tmc_transaction import create_signed_mint_transaction
 
-from tmc_constants import MAX_INTEGER
-
+from tmc_constants import MAX_INTEGER, MAX_SUPPLY_MINOR
 
 class TestTMCApp(unittest.IsolatedAsyncioTestCase):
 
@@ -983,6 +982,188 @@ class TestTMCApp(unittest.IsolatedAsyncioTestCase):
         # Balansyň üýtgemändigini barlamak.
         account = self.storage.get_account(self.recipient)
         self.assertEqual(account["balance_minor"], MAX_INTEGER)
+    
+
+    async def test_mint_succeeds_below_max_supply(self):
+        # Emitentiň açar jübütini döretmek
+        issuer_private_key, issuer_public_key = generate_keypair()
+        self.app.issuer_public_key = issuer_public_key
+
+        # Iň ýokary çäkden az mukdarda TMC çykarmak
+        tx = create_signed_mint_transaction(
+            issuer_private_key,
+            recipient=self.recipient,
+            amount_minor=50000,
+            nonce=1,
+        )
+
+        response = await self.app.finalize_block(
+            self.make_finalize_request(
+                height=1,
+                txs=[encode_transaction(tx)],
+            )
+        )
+
+        self.assertEqual(response.tx_results[0].code, 0)
+
+        await self.app.commit(RequestCommit())
+
+        accounts = self.storage.get_all_accounts()
+        total_supply = sum(
+            account["balance_minor"]
+            for account in accounts.values()
+        )
+
+        self.assertEqual(total_supply, 51000)
+        self.assertLessEqual(total_supply, MAX_SUPPLY_MINOR)
+
+    async def test_mint_succeeds_at_exact_max_supply(self):
+        # Emitentiň açar jübütini döretmek
+        issuer_private_key, issuer_public_key = generate_keypair()
+        self.app.issuer_public_key = issuer_public_key
+
+        # Umumy emissiýany takyk iň ýokary çäge ýetirmek
+        amount = MAX_SUPPLY_MINOR - 1000
+
+        tx = create_signed_mint_transaction(
+            issuer_private_key,
+            recipient=self.recipient,
+            amount_minor=amount,
+            nonce=1,
+        )
+
+        response = await self.app.finalize_block(
+            self.make_finalize_request(
+                height=1,
+                txs=[encode_transaction(tx)],
+            )
+        )
+
+        self.assertEqual(response.tx_results[0].code, 0)
+
+        await self.app.commit(RequestCommit())
+
+        accounts = self.storage.get_all_accounts()
+        total_supply = sum(
+            account["balance_minor"]
+            for account in accounts.values()
+        )
+
+        self.assertEqual(total_supply, MAX_SUPPLY_MINOR)
+
+    async def test_mint_rejected_above_max_supply(self):
+        # Emitentiň açar jübütini döretmek
+        issuer_private_key, issuer_public_key = generate_keypair()
+        self.app.issuer_public_key = issuer_public_key
+
+        # Iň ýokary çäkden bir birlik artyk çykarmaga synanyşmak
+        amount = MAX_SUPPLY_MINOR - 999
+
+        tx = create_signed_mint_transaction(
+            issuer_private_key,
+            recipient=self.recipient,
+            amount_minor=amount,
+            nonce=1,
+        )
+
+        raw_tx = encode_transaction(tx)
+
+        response = await self.app.check_tx(
+            RequestCheckTx(tx=raw_tx)
+        )
+
+        self.assertNotEqual(response.code, 0)
+
+        # Ret edilen emissiýadan soň balanslaryň üýtgemändigini barlamak
+        sender = self.storage.get_account(self.sender)
+        recipient = self.storage.get_account(self.recipient)
+
+        self.assertEqual(sender["balance_minor"], 1000)
+        self.assertEqual(recipient["balance_minor"], 0)
+
+        accounts = self.storage.get_all_accounts()
+        total_supply = sum(
+            account["balance_minor"]
+            for account in accounts.values()
+        )
+
+        self.assertEqual(total_supply, 1000)
+    
+
+    
+    async def test_finalize_block_rejects_mint_above_max_supply_without_state_change(self):
+        # Emitentiň açar jübütini döretmek
+        issuer_private_key, issuer_public_key = generate_keypair()
+        self.app.issuer_public_key = issuer_public_key
+
+        # Başlangyç ýagdaýyny almak
+        accounts_before = self.storage.get_all_accounts()
+        chain_state_before = self.storage.get_chain_state()
+
+        recipient_before = accounts_before[self.recipient]["balance_minor"]
+
+        total_supply_before = sum(
+            account["balance_minor"]
+            for account in accounts_before.values()
+        )
+
+        issuer_nonce_before = chain_state_before["issuer_nonce"]
+
+        # Iň ýokary çäkden 1 kiçi birlik köp çykarmaga synanyşmak
+        amount = MAX_SUPPLY_MINOR - total_supply_before + 1
+
+        tx = create_signed_mint_transaction(
+            issuer_private_key,
+            recipient=self.recipient,
+            amount_minor=amount,
+            nonce=issuer_nonce_before + 1,
+        )
+
+        raw_tx = encode_transaction(tx)
+
+        # Nädogry mint tranzaksiýasy bilen bloky tamamlamak
+        response = await self.app.finalize_block(
+            self.make_finalize_request(
+                height=self.app.height + 1,
+                txs=[raw_tx],
+            )
+        )
+
+        # Tranzaksiýanyň ret edilendigini barlamak
+        self.assertEqual(len(response.tx_results), 1)
+        self.assertNotEqual(response.tx_results[0].code, 0)
+
+        # Wagtlaýyn ýagdaýyň üýtgemändigini barlamak
+        self.assertEqual(self.app.pending_accounts, accounts_before)
+        self.assertEqual(
+            self.app.pending_issuer_nonce,
+            issuer_nonce_before,
+        )
+
+        # Bloky Commit etmek
+        await self.app.commit(RequestCommit())
+
+        accounts_after = self.storage.get_all_accounts()
+        chain_state_after = self.storage.get_chain_state()
+
+        recipient_after = accounts_after[self.recipient]["balance_minor"]
+
+        total_supply_after = sum(
+            account["balance_minor"]
+            for account in accounts_after.values()
+        )
+
+        # Balanslaryň we umumy emissiýanyň üýtgemändigini barlamak
+        self.assertEqual(recipient_after, recipient_before)
+        self.assertEqual(total_supply_after, total_supply_before)
+
+        # Emitentiň nonce bahasynyň üýtgemändigini barlamak
+        self.assertEqual(
+            chain_state_after["issuer_nonce"],
+            issuer_nonce_before,
+        )
+
+
 
 if __name__ == "__main__":
     unittest.main()

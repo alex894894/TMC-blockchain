@@ -6,7 +6,80 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TMC - Wallet</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 0 18px;
+            line-height: 1.6;
+        }
+
+        input {
+            padding: 9px;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 9px 14px;
+            margin: 5px 5px 5px 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .section {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 18px;
+            margin: 20px 0;
+        }
+
+        .recovery-key {
+            display: block;
+            overflow-wrap: anywhere;
+            padding: 15px;
+            background: #f1f1f1;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .warning {
+            color: #9b2c2c;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #176b36;
+        }
+
+        .field {
+            display: block;
+            margin: 12px 0;
+        }
+
+        .field input {
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            margin-top: 5px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
 </head>
+
 <body>
     <h1>TMC Wallet</h1>
 
@@ -21,85 +94,106 @@
     {% endif %}
 
     {% if wallet and wallet.address %}
-        <h2>Connected Wallet</h2>
+        <section class="section">
+            <h2>Connected Wallet</h2>
 
-        <p>
-            Address:
-            <strong id="connected-wallet-address">{{ wallet.address }}</strong>
-            <button type="button" id="copy-address-button">
-                Copy Address
-            </button>
-        </p>
-
-        <h3>Wallet Balance</h3>
-
-        {% if wallet_balance_display != None %}
             <p>
-                <strong>{{ wallet_balance_display }} TMC</strong>
+                Address:
+                <strong id="connected-wallet-address">{{ wallet.address }}</strong>
+                <button type="button" id="copy-address-button">
+                    Copy Address
+                </button>
             </p>
-        {% else %}
-            <p>Balance is currently unavailable.</p>
-        {% endif %}
 
-        {% if wallet_nonce != None %}
-            <p>Nonce: {{ wallet_nonce }}</p>
-        {% endif %}
+            <h3>Wallet Balance</h3>
 
-        <h3>Receive TMC</h3>
+            {% if wallet_balance_display != None %}
+                <p><strong>{{ wallet_balance_display }} TMC</strong></p>
+            {% else %}
+                <p>Balance is currently unavailable.</p>
+            {% endif %}
 
-        {% if wallet_qr_code %}
-            <img
-                src="{{ wallet_qr_code }}"
-                alt="TMC wallet address QR code"
-                width="200"
-                height="200"
+            {% if wallet_nonce != None %}
+                <p>Nonce: {{ wallet_nonce }}</p>
+            {% endif %}
+
+            <h3>Receive TMC</h3>
+
+            {% if wallet_qr_code %}
+                <img
+                    src="{{ wallet_qr_code }}"
+                    alt="TMC wallet address QR code"
+                    width="200"
+                    height="200"
+                >
+            {% endif %}
+
+            <p>Share your QR code or public address to receive TMC.</p>
+
+            <h3>Registration Information</h3>
+
+            <p>
+                Registration status:
+                <strong>{{ wallet.registration_status }}</strong>
+            </p>
+
+            {% if wallet.registration_tx_hash %}
+                <p>
+                    Transaction hash:
+                    {{ wallet.registration_tx_hash }}
+                </p>
+            {% endif %}
+
+            {% if network_error %}
+                <p>{{ network_error }}</p>
+            {% endif %}
+        </section>
+    {% else %}
+        <section class="section">
+            <h2>No Wallet Connected</h2>
+            <p>Create a new TMC wallet or import an existing backup.</p>
+        </section>
+    {% endif %}
+
+
+    <!-- ================================================== -->
+    <!-- Wallet password and unlock                          -->
+    <!-- ================================================== -->
+
+    <section class="section">
+        <h2>Wallet Access</h2>
+
+        <label class="field" for="wallet-password">
+            Wallet password:
+            <input
+                type="password"
+                id="wallet-password"
+                minlength="12"
+                autocomplete="current-password"
             >
+        </label>
+
+        {% if wallet and wallet.address %}
+            <button type="button" id="unlock-wallet-button">
+                Unlock with Password
+            </button>
         {% endif %}
 
-        <p>
-            Share this QR code or your public wallet address
-            to receive TMC.
-        </p>
+        <label class="field" for="recovery-unlock-key">
+            Recovery Key:
+            <input
+                type="password"
+                id="recovery-unlock-key"
+                autocomplete="off"
+                placeholder="Enter your 64-character Recovery Key"
+            >
+        </label>
 
-        <h3>Registration Information</h3>
-
-        <p>
-            Registration status:
-            <strong>{{ wallet.registration_status }}</strong>
-        </p>
-
-        {% if wallet.registration_tx_hash %}
-            <p>
-                Transaction hash:
-                {{ wallet.registration_tx_hash }}
-            </p>
+        {% if wallet and wallet.address %}
+            <button type="button" id="recovery-unlock-button">
+                Unlock with Recovery Key
+            </button>
         {% endif %}
-
-        {% if network_error %}
-            <p>{{ network_error }}</p>
-        {% endif %}
-
-        <hr>
-
-        <h2>Unlock Wallet</h2>
-
-        <p>
-            Enter your wallet password to unlock your local wallet.
-            Your private key is never sent to the server.
-        </p>
-
-        <label for="wallet-password">Wallet password:</label>
-        <input
-            type="password"
-            id="wallet-password"
-            autocomplete="current-password"
-        >
-
-        <br><br>
-
-        <button type="button" id="unlock-wallet-button">
-            Unlock Wallet
-        </button>
 
         <button
             type="button"
@@ -109,76 +203,141 @@
             Export Backup
         </button>
 
-        <p id="wallet-status">Wallet is locked.</p>
-
-        <p>
-            <strong>Important:</strong>
-            Do not share your wallet password or backup file.
+        <p id="wallet-status" aria-live="polite">
+            {% if wallet and wallet.address %}
+                Wallet is locked.
+            {% else %}
+                No wallet selected.
+            {% endif %}
         </p>
+    </section>
 
-        <input
-            type="hidden"
-            id="server-wallet-address"
-            value="{{ wallet.address }}"
-        >
 
-    {% else %}
+    <!-- ================================================== -->
+    <!-- Create new wallet                                    -->
+    <!-- ================================================== -->
 
-        <h2>No Wallet Connected</h2>
+    <section class="section" id="create-wallet-section">
+        <h2>Create New Wallet</h2>
 
-        <p>
-            Create a new TMC wallet or import an existing backup.
-        </p>
-
-        <label for="wallet-password">Wallet password:</label>
-        <input
-            type="password"
-            id="wallet-password"
-            minlength="12"
-            autocomplete="new-password"
-        >
-
-        <br><br>
-
-        <label for="wallet-password-confirm">
-            Confirm wallet password:
+        <label class="field" for="new-wallet-password">
+            New wallet password:
+            <input
+                type="password"
+                id="new-wallet-password"
+                minlength="12"
+                autocomplete="new-password"
+            >
         </label>
 
-        <input
-            type="password"
-            id="wallet-password-confirm"
-            minlength="12"
-            autocomplete="new-password"
-        >
-
-        <br><br>
+        <label class="field" for="wallet-password-confirm">
+            Confirm password:
+            <input
+                type="password"
+                id="wallet-password-confirm"
+                minlength="12"
+                autocomplete="new-password"
+            >
+        </label>
 
         <button type="button" id="create-wallet-button">
             Create New Wallet
         </button>
 
-        <button type="button" id="import-wallet-button">
-            Import Wallet
-        </button>
+        <div id="recovery-confirmation-section" hidden>
+            <hr>
 
-        <input
-            type="file"
-            id="wallet-backup-file"
-            accept=".tmcwallet"
-            hidden
-        >
+            <h3>Save Your Recovery Key</h3>
+
+            <p class="warning">
+                IMPORTANT: This Recovery Key is shown only once.
+                If you lose it and forget your password, you may
+                permanently lose access to your wallet.
+            </p>
+
+            <p>
+                Write down this key and keep it somewhere secure.
+                Do not send it to anyone.
+            </p>
+
+            <code
+                id="new-recovery-key"
+                class="recovery-key"
+            ></code>
+
+            <button
+                type="button"
+                id="copy-recovery-key-button"
+            >
+                Copy Recovery Key
+            </button>
+
+            <label class="field">
+                <input
+                    type="checkbox"
+                    id="recovery-saved-checkbox"
+                >
+                I have saved my Recovery Key in a safe place.
+            </label>
+
+            <button
+                type="button"
+                id="confirm-save-wallet-button"
+                disabled
+            >
+                Confirm and Save Wallet
+            </button>
+
+            <button
+                type="button"
+                id="cancel-wallet-creation-button"
+            >
+                Cancel Wallet Creation
+            </button>
+        </div>
+    </section>
+
+
+    <!-- ================================================== -->
+    <!-- Import wallet                                        -->
+    <!-- ================================================== -->
+
+    <section class="section">
+        <h2>Import Wallet Backup</h2>
+
+        <p>
+            Select your existing <code>.tmcwallet</code> backup.
+            You can unlock it with either its password or Recovery Key.
+        </p>
+
+        <label class="field" for="wallet-backup-file">
+            Backup file:
+            <input
+                type="file"
+                id="wallet-backup-file"
+                accept=".tmcwallet"
+            >
+        </label>
 
         <button
             type="button"
-            id="export-wallet-button"
-            disabled
+            id="import-password-button"
         >
-            Export Backup
+            Import with Password
         </button>
 
-        <p id="wallet-status">No wallet selected.</p>
+        <button
+            type="button"
+            id="import-recovery-button"
+        >
+            Import with Recovery Key
+        </button>
+    </section>
 
-    {% endif %}
+
+    <!-- ================================================== -->
+    <!-- Blockchain registration                              -->
+    <!-- ================================================== -->
 
     <form
         method="POST"
@@ -220,9 +379,20 @@
         </button>
     </form>
 
+
+    <input
+        type="hidden"
+        id="server-wallet-address"
+        value="{% if wallet and wallet.address %}{{ wallet.address }}{% endif %}"
+    >
+
     <script src="{% static 'accounts/js/tmc_wallet.js' %}"></script>
 
     <script>
+        // ==================================================
+        // Initial state
+        // ==================================================
+
         const walletPassword =
             document.getElementById("wallet-password");
 
@@ -241,12 +411,26 @@
         const serverWalletAddress =
             document.getElementById("server-wallet-address");
 
-        let activeWallet = null;
+        const hasServerWallet =
+            Boolean(serverWalletAddress.value);
 
-        function setWalletStatus(message) {
-            if (walletStatus) {
-                walletStatus.textContent = message;
-            }
+        const serverRegistrationStatus =
+            "{{ wallet.registration_status|default:''|escapejs }}";
+
+        let activeWallet = null;
+        let pendingWallet = null;
+
+        function setWalletStatus(message, isError = false) {
+            walletStatus.textContent = message;
+            walletStatus.className = isError ? "warning" : "";
+        }
+
+        function setRegistrationWallet(wallet) {
+            document.getElementById("wallet-address").value =
+                wallet.address;
+
+            document.getElementById("wallet-public-key").value =
+                wallet.public_key;
         }
 
         function setActiveWallet(wallet) {
@@ -254,22 +438,40 @@
 
             exportButton.disabled = false;
 
-            if (registrationForm) {
-                document.getElementById("wallet-address").value =
-                    wallet.address;
+            setRegistrationWallet(wallet);
 
-                document.getElementById("wallet-public-key").value =
-                    wallet.public_key;
-
-                if (registerButton) {
-                    registerButton.disabled = false;
-                }
+            if (registerButton) {
+                registerButton.disabled = false;
             }
 
             setWalletStatus("Wallet successfully unlocked.");
         }
 
-        // Ulanyjynyň bar bolan gapjygyny açmak.
+        function clearPendingWallet() {
+            pendingWallet = null;
+
+            document.getElementById(
+                "recovery-confirmation-section"
+            ).hidden = true;
+
+            document.getElementById(
+                "new-recovery-key"
+            ).textContent = "";
+
+            document.getElementById(
+                "recovery-saved-checkbox"
+            ).checked = false;
+
+            document.getElementById(
+                "confirm-save-wallet-button"
+            ).disabled = true;
+        }
+
+
+        // ==================================================
+        // Existing wallet: unlock with password
+        // ==================================================
+
         const unlockButton =
             document.getElementById("unlock-wallet-button");
 
@@ -292,16 +494,14 @@
                         password
                     );
 
-                    if (wallet.address !== address) {
-                        throw new Error("Wallet address mismatch.");
-                    }
-
                     setActiveWallet(wallet);
 
                 } catch (error) {
-                    console.error("Wallet unlock error:", error);
-                    setWalletStatus("Wallet unlock failed.");
-                    alert("Wallet unlock failed. Check your password.");
+                    console.error(error);
+                    setWalletStatus(
+                        "Wallet unlock failed: " + error.message,
+                        true
+                    );
 
                 } finally {
                     unlockButton.disabled = false;
@@ -309,158 +509,442 @@
             });
         }
 
-        // Täze gapjyk döretmek.
+
+        // ==================================================
+        // Existing wallet: unlock with Recovery Key
+        // ==================================================
+
+        const recoveryUnlockButton =
+            document.getElementById("recovery-unlock-button");
+
+        if (recoveryUnlockButton) {
+            recoveryUnlockButton.addEventListener(
+                "click",
+                async function() {
+                    const address = serverWalletAddress.value;
+
+                    const recoveryKey =
+                        document.getElementById(
+                            "recovery-unlock-key"
+                        ).value.trim();
+
+                    if (!recoveryKey) {
+                        alert("Enter your Recovery Key.");
+                        return;
+                    }
+
+                    recoveryUnlockButton.disabled = true;
+                    setWalletStatus("Unlocking with Recovery Key...");
+
+                    try {
+                        const wallet =
+                            await unlockTMCWalletWithRecovery(
+                                address,
+                                recoveryKey
+                            );
+
+                        setActiveWallet(wallet);
+
+                    } catch (error) {
+                        console.error(error);
+                        setWalletStatus(
+                            "Recovery failed: " + error.message,
+                            true
+                        );
+
+                    } finally {
+                        recoveryUnlockButton.disabled = false;
+                    }
+                }
+            );
+        }
+
+
+        // ==================================================
+        // Create wallet: stage 1
+        // ==================================================
+
         const createButton =
             document.getElementById("create-wallet-button");
 
-        if (createButton) {
-            createButton.addEventListener("click", async function() {
-                const password = walletPassword.value;
+        createButton.addEventListener("click", async function() {
+            const password =
+                document.getElementById(
+                    "new-wallet-password"
+                ).value;
 
-                const confirmation =
+            const confirmation =
+                document.getElementById(
+                    "wallet-password-confirm"
+                ).value;
+
+            if (password.length < 12) {
+                alert(
+                    "Wallet password must contain at least 12 characters."
+                );
+                return;
+            }
+
+            if (password !== confirmation) {
+                alert("Wallet passwords do not match.");
+                return;
+            }
+
+            createButton.disabled = true;
+
+            setWalletStatus("Creating wallet securely...");
+
+            try {
+                const created = await createTMCWallet(password);
+
+                pendingWallet = created;
+
+                document.getElementById(
+                    "new-recovery-key"
+                ).textContent = created.recoveryKey;
+
+                document.getElementById(
+                    "recovery-confirmation-section"
+                ).hidden = false;
+
+                document.getElementById(
+                    "recovery-confirmation-section"
+                ).scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+                setWalletStatus(
+                    "Wallet prepared. Save your Recovery Key before continuing."
+                );
+
+            } catch (error) {
+                console.error(error);
+
+                setWalletStatus(
+                    "Wallet creation failed: " + error.message,
+                    true
+                );
+
+                alert("Wallet creation failed: " + error.message);
+
+            } finally {
+                createButton.disabled = false;
+            }
+        });
+
+
+        // ==================================================
+        // Copy Recovery Key
+        // ==================================================
+
+        document.getElementById(
+            "copy-recovery-key-button"
+        ).addEventListener("click", async function() {
+            if (!pendingWallet) {
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(
+                    pendingWallet.recoveryKey
+                );
+
+                setWalletStatus("Recovery Key copied. Save it securely.");
+
+            } catch (error) {
+                alert(
+                    "Copy failed. Select and copy the Recovery Key manually."
+                );
+            }
+        });
+
+
+        // ==================================================
+        // Recovery Key confirmation checkbox
+        // ==================================================
+
+        const recoveryCheckbox =
+            document.getElementById("recovery-saved-checkbox");
+
+        const confirmSaveButton =
+            document.getElementById("confirm-save-wallet-button");
+
+        recoveryCheckbox.addEventListener("change", function() {
+            confirmSaveButton.disabled =
+                !recoveryCheckbox.checked || !pendingWallet;
+        });
+
+
+        // ==================================================
+        // Create wallet: stage 2
+        // ==================================================
+
+        confirmSaveButton.addEventListener("click", async function() {
+            if (!pendingWallet || !recoveryCheckbox.checked) {
+                return;
+            }
+
+            confirmSaveButton.disabled = true;
+            createButton.disabled = true;
+
+            setWalletStatus("Saving encrypted wallet...");
+
+            try {
+                const transaction = pendingWallet.transaction;
+
+                await confirmAndSaveCreatedWallet(pendingWallet);
+
+                const address = pendingWallet.address;
+
+                const password =
                     document.getElementById(
-                        "wallet-password-confirm"
+                        "new-wallet-password"
                     ).value;
 
-                if (password.length < 12) {
-                    alert(
-                        "Wallet password must contain at least 12 characters."
-                    );
-                    return;
-                }
+                // The pending object no longer contains Recovery Key.
+                clearPendingWallet();
 
-                if (password !== confirmation) {
-                    alert("Wallet passwords do not match.");
-                    return;
-                }
+                const wallet = await unlockTMCWallet(
+                    address,
+                    password
+                );
 
-                createButton.disabled = true;
+                setActiveWallet(wallet);
 
-                const importButton =
-                    document.getElementById("import-wallet-button");
+                // Keep the signed registration transaction for submission.
+                document.getElementById(
+                    "wallet-transaction"
+                ).value = JSON.stringify(transaction);
 
-                importButton.disabled = true;
+                registrationForm.hidden = false;
 
-                setWalletStatus("Creating wallet...");
+                document.getElementById(
+                    "new-wallet-password"
+                ).value = "";
 
-                try {
-                    const createdWallet = await createTMCWallet(password);
+                document.getElementById(
+                    "wallet-password-confirm"
+                ).value = "";
 
-                    const unlockedWallet = await unlockTMCWallet(
-                        createdWallet.address,
-                        password
-                    );
+                setWalletStatus(
+                    "Wallet saved. You can now register it on TMC."
+                );
 
-                    setActiveWallet(unlockedWallet);
+                alert(
+                    "Wallet saved successfully. Keep your Recovery Key safe."
+                );
 
-                    registrationForm.hidden = false;
+            } catch (error) {
+                console.error(error);
 
-                    setWalletStatus(
-                        "Wallet created. Export a backup before continuing."
-                    );
+                setWalletStatus(
+                    "Wallet save failed: " + error.message,
+                    true
+                );
 
-                    alert("TMC wallet successfully created.");
+                alert("Wallet save failed: " + error.message);
 
-                } catch (error) {
-                    console.error("Wallet creation error:", error);
+                confirmSaveButton.disabled = false;
+            } finally {
+                createButton.disabled = false;
+            }
+        });
 
-                    setWalletStatus("Wallet creation failed.");
 
-                    alert("Wallet creation failed: " + error.message);
+        // ==================================================
+        // Cancel pending creation
+        // ==================================================
 
-                } finally {
-                    createButton.disabled = false;
-                    importButton.disabled = false;
-                }
-            });
-        }
+        document.getElementById(
+            "cancel-wallet-creation-button"
+        ).addEventListener("click", function() {
+            if (
+                !confirm(
+                    "Cancel wallet creation? The unsaved wallet and its Recovery Key will be discarded."
+                )
+            ) {
+                return;
+            }
 
-        // Ätiýaçlyk nusgasyndan gapjyk import etmek.
-        const importButton =
-            document.getElementById("import-wallet-button");
+            clearPendingWallet();
+
+            setWalletStatus(
+                "Wallet creation cancelled. No wallet was saved."
+            );
+        });
+
+
+        // ==================================================
+        // Import wallet with password
+        // ==================================================
 
         const backupFile =
             document.getElementById("wallet-backup-file");
 
-        if (importButton) {
-            importButton.addEventListener("click", function() {
-                if (walletPassword.value.length < 12) {
-                    alert("Enter your wallet password first.");
-                    return;
-                }
+        document.getElementById(
+            "import-password-button"
+        ).addEventListener("click", async function() {
+            const file = backupFile.files[0];
+            const password = walletPassword.value;
 
-                backupFile.click();
-            });
-        }
+            if (!file) {
+                alert("Select a .tmcwallet backup file.");
+                return;
+            }
 
-        if (backupFile) {
-            backupFile.addEventListener("change", async function() {
-                const file = backupFile.files[0];
+            if (!password) {
+                alert("Enter the wallet password.");
+                return;
+            }
 
-                if (!file) {
-                    return;
-                }
+            const button = this;
+            button.disabled = true;
 
-                createButton.disabled = true;
-                importButton.disabled = true;
+            setWalletStatus("Importing wallet with password...");
 
-                setWalletStatus("Importing wallet...");
+            try {
+                const imported = await importTMCWallet(
+                    file,
+                    password
+                );
 
-                try {
-                    const importedWallet = await importTMCWallet(
+                const wallet = await unlockTMCWallet(
+                    imported.address,
+                    password
+                );
+
+                setActiveWallet(wallet);
+
+                registrationForm.hidden = false;
+
+                setWalletStatus(
+                    "Wallet imported and unlocked successfully."
+                );
+
+                alert("Wallet imported successfully.");
+
+            } catch (error) {
+                console.error(error);
+
+                setWalletStatus(
+                    "Wallet import failed: " + error.message,
+                    true
+                );
+
+                alert("Wallet import failed: " + error.message);
+
+            } finally {
+                button.disabled = false;
+                backupFile.value = "";
+            }
+        });
+
+
+        // ==================================================
+        // Import wallet with Recovery Key
+        // ==================================================
+
+        document.getElementById(
+            "import-recovery-button"
+        ).addEventListener("click", async function() {
+            const file = backupFile.files[0];
+
+            const recoveryKey =
+                document.getElementById(
+                    "recovery-unlock-key"
+                ).value.trim();
+
+            if (!file) {
+                alert("Select a .tmcwallet backup file.");
+                return;
+            }
+
+            if (!recoveryKey) {
+                alert("Enter your Recovery Key.");
+                return;
+            }
+
+            const button = this;
+            button.disabled = true;
+
+            setWalletStatus("Importing wallet with Recovery Key...");
+
+            try {
+                const imported =
+                    await importTMCWalletWithRecovery(
                         file,
-                        walletPassword.value
+                        recoveryKey
                     );
 
-                    const unlockedWallet = await unlockTMCWallet(
-                        importedWallet.address,
-                        walletPassword.value
+                const wallet =
+                    await unlockTMCWalletWithRecovery(
+                        imported.address,
+                        recoveryKey
                     );
 
-                    setActiveWallet(unlockedWallet);
+                setActiveWallet(wallet);
 
-                    registrationForm.hidden = false;
+                registrationForm.hidden = false;
 
-                    setWalletStatus(
-                        "Wallet successfully imported and unlocked."
-                    );
+                setWalletStatus(
+                    "Wallet imported and unlocked with Recovery Key."
+                );
 
-                    alert("Wallet successfully imported.");
+                alert("Wallet imported successfully.");
 
-                } catch (error) {
-                    console.error("Wallet import error:", error);
+            } catch (error) {
+                console.error(error);
 
-                    setWalletStatus("Wallet import failed.");
+                setWalletStatus(
+                    "Recovery import failed: " + error.message,
+                    true
+                );
 
-                    alert("Wallet import failed: " + error.message);
+                alert("Recovery import failed: " + error.message);
 
-                } finally {
-                    createButton.disabled = false;
-                    importButton.disabled = false;
-                    backupFile.value = "";
-                }
-            });
-        }
+            } finally {
+                button.disabled = false;
+                backupFile.value = "";
+            }
+        });
 
-        // Ätiýaçlyk nusgasyny eksport etmek.
-        if (exportButton) {
-            exportButton.addEventListener("click", async function() {
-                if (!activeWallet) {
-                    return;
-                }
 
-                try {
-                    await exportTMCWallet(activeWallet.address);
-                    setWalletStatus("Wallet backup exported.");
+        // ==================================================
+        // Export wallet
+        // ==================================================
 
-                } catch (error) {
-                    console.error("Wallet export error:", error);
-                    alert("Wallet export failed: " + error.message);
-                }
-            });
-        }
+        exportButton.addEventListener("click", async function() {
+            if (!activeWallet) {
+                alert("Unlock your wallet first.");
+                return;
+            }
 
-        // Gapjyk salgysyny göçürmek.
+            exportButton.disabled = true;
+
+            try {
+                await exportTMCWallet(activeWallet.address);
+
+                setWalletStatus("Wallet backup exported.");
+
+            } catch (error) {
+                console.error(error);
+
+                setWalletStatus(
+                    "Backup export failed: " + error.message,
+                    true
+                );
+
+            } finally {
+                exportButton.disabled = false;
+            }
+        });
+
+
+        // ==================================================
+        // Copy wallet address
+        // ==================================================
+
         const copyAddressButton =
             document.getElementById("copy-address-button");
 
@@ -475,65 +959,61 @@
                     await navigator.clipboard.writeText(address);
                     alert("Wallet address copied.");
 
-                } catch (error) {
+                } catch {
                     alert("Could not copy wallet address.");
                 }
             });
         }
 
-        // TMC hasaba alyş tranzaksiýasyna gol çekmek.
-        if (registrationForm) {
-            registrationForm.addEventListener(
-                "submit",
-                async function(event) {
-                    event.preventDefault();
 
-                    if (!activeWallet) {
-                        alert("Unlock your wallet first.");
-                        return;
-                    }
+        // ==================================================
+        // Register wallet on blockchain
+        // ==================================================
 
-                    registerButton.disabled = true;
+        registrationForm.addEventListener(
+            "submit",
+            async function(event) {
+                event.preventDefault();
+
+                if (!activeWallet) {
+                    alert("Unlock your wallet first.");
+                    return;
+                }
+
+                registerButton.disabled = true;
+
+                setWalletStatus("Signing registration transaction...");
+
+                try {
+                    const signedTransaction =
+                        await signWalletRegistration(activeWallet);
+
+                    setRegistrationWallet(activeWallet);
+
+                    document.getElementById(
+                        "wallet-transaction"
+                    ).value = JSON.stringify(signedTransaction);
 
                     setWalletStatus(
-                        "Signing registration transaction..."
+                        "Submitting registration transaction..."
                     );
 
-                    try {
-                        const signedTransaction =
-                            await signWalletRegistration(activeWallet);
+                    HTMLFormElement.prototype.submit.call(
+                        registrationForm
+                    );
 
-                        document.getElementById("wallet-address").value =
-                            activeWallet.address;
+                } catch (error) {
+                    console.error(error);
 
-                        document.getElementById("wallet-public-key").value =
-                            activeWallet.public_key;
+                    setWalletStatus(
+                        "Registration failed: " + error.message,
+                        true
+                    );
 
-                        document.getElementById("wallet-transaction").value =
-                            JSON.stringify(signedTransaction);
-
-                        setWalletStatus(
-                            "Sending registration transaction..."
-                        );
-
-                        HTMLFormElement.prototype.submit.call(
-                            registrationForm
-                        );
-
-                    } catch (error) {
-                        console.error("Registration error:", error);
-
-                        setWalletStatus("Registration failed.");
-
-                        alert(
-                            "Registration failed: " + error.message
-                        );
-
-                        registerButton.disabled = false;
-                    }
+                    registerButton.disabled = false;
                 }
-            );
-        }
+            }
+        );
     </script>
 </body>
 </html>

@@ -6,6 +6,7 @@ services:
     container_name: tmc1
     environment:
       TMC_DB_PATH: /app/data/tmc1.db
+      TMC_ISSUER_PUBLIC_KEY: 7a5d24ec145d6b45243075ca83abf3f25acd1b06ecfe904285bbfbd211865956
     volumes:
       - ./data/validator1:/app/data
     expose:
@@ -18,6 +19,7 @@ services:
     container_name: tmc2
     environment:
       TMC_DB_PATH: /app/data/tmc2.db
+      TMC_ISSUER_PUBLIC_KEY: 7a5d24ec145d6b45243075ca83abf3f25acd1b06ecfe904285bbfbd211865956
     volumes:
       - ./data/validator2:/app/data
     expose:
@@ -30,6 +32,7 @@ services:
     container_name: tmc3
     environment:
       TMC_DB_PATH: /app/data/tmc3.db
+      TMC_ISSUER_PUBLIC_KEY: 7a5d24ec145d6b45243075ca83abf3f25acd1b06ecfe904285bbfbd211865956
     volumes:
       - ./data/validator3:/app/data
     expose:
@@ -41,6 +44,7 @@ services:
     container_name: tmc4
     environment:
       TMC_DB_PATH: /app/data/tmc4.db
+      TMC_ISSUER_PUBLIC_KEY: 7a5d24ec145d6b45243075ca83abf3f25acd1b06ecfe904285bbfbd211865956
     volumes:
       - ./data/validator4:/app/data
     expose:

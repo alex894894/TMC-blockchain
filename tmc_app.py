@@ -48,7 +48,7 @@ from abci.types import (
 from tmc_storage import TMCStorage
 from tmc_transaction import decode_transaction
 
-from tmc_constants import MAX_INTEGER
+from tmc_constants import MAX_INTEGER, MAX_SUPPLY_MINOR
 
 class TMCApp(
     abc.Application,
@@ -224,6 +224,16 @@ class TMCApp(
 
             amount = tx["amount_minor"]
 
+            # Ulgamdaky ähli hasaplaryň umumy balansyny hasaplamak
+            total_supply_minor = sum(
+                account["balance_minor"]
+                for account in accounts.values()
+            )
+
+            # TMC çykaryşynyň iň ýokary çägini barlamak
+            if amount > MAX_SUPPLY_MINOR - total_supply_minor:
+                raise ValueError("TMC çykaryşynyň iň ýokary çägi geçilýär.")
+
             if recipient["balance_minor"] > MAX_INTEGER - amount:
                 raise ValueError("Alyjynyň balansy rugsat edilen çäkden geçýär.")
 
@@ -381,11 +391,20 @@ class TMCApp(
                 )
 
             if path == "state":
+                accounts = self.storage.get_all_accounts()
+
+                total_supply_minor = sum(
+                    account["balance_minor"]
+                    for account in accounts.values()
+                )
+
                 state = {
                     "height": self.height,
                     "app_hash": self.app_hash.hex(),
-                    "accounts": self.storage.get_all_accounts(),
+                    "accounts": accounts,
                     "issuer_nonce": self.issuer_nonce,
+                    "total_supply_minor": total_supply_minor,
+                    "max_supply_minor": MAX_SUPPLY_MINOR,
                 }
 
                 return ResponseQuery(
