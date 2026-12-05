@@ -362,6 +362,50 @@ def wallet_view(request):
             )
             return redirect("wallet")
 
+        
+        # Bar bolan gapjygyň hasaba alyş ýagdaýyny barlamak.
+        existing_wallet = Wallet.objects.filter(
+            user=request.user
+        ).first()
+
+        if existing_wallet:
+            try:
+                sync_wallet_registration(existing_wallet)
+
+            except TMCClientError:
+                if existing_wallet.registration_tx_hash:
+                    messages.warning(
+                        request,
+                        "Öňki tranzaksiýanyň ýagdaýyny barlamak "
+                        "başartmady. Täze tranzaksiýa iberilmedi.",
+                    )
+                    return redirect("wallet")
+
+            if (
+                existing_wallet.registration_status
+                == Wallet.RegistrationStatus.REGISTERED
+            ):
+                messages.info(
+                    request,
+                    "Bu gapjyk eýýäm TMC torunda hasaba alnan.",
+                )
+                return redirect("wallet")
+
+            if (
+                existing_wallet.registration_tx_hash
+                and existing_wallet.registration_status
+                in (
+                    Wallet.RegistrationStatus.PENDING,
+                    Wallet.RegistrationStatus.SUBMITTED,
+                )
+            ):
+                messages.warning(
+                    request,
+                    "Öňki hasaba alyş tranzaksiýasy heniz "
+                    "tassyklanmady. Täze tranzaksiýa iberilmedi.",
+                )
+                return redirect("wallet")
+
         try:
             with transaction.atomic():
                 wallet = Wallet.objects.select_for_update().filter(

@@ -1,11 +1,11 @@
 
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TMC - Wallet</title>
+    <title>TMC - Gapjyk</title>
 
     <style>
         body {
@@ -14,16 +14,36 @@
             margin: 30px auto;
             padding: 0 18px;
             line-height: 1.6;
+            color: #222;
+        }
+
+        h1, h2, h3 {
+            color: #173b63;
+        }
+
+        .section {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .field {
+            display: block;
+            margin: 12px 0;
         }
 
         input {
-            padding: 9px;
-            max-width: 100%;
+            display: block;
+            width: 100%;
+            max-width: 420px;
+            padding: 10px;
+            margin-top: 5px;
             box-sizing: border-box;
         }
 
         button {
-            padding: 9px 14px;
+            padding: 10px 16px;
             margin: 5px 5px 5px 0;
             cursor: pointer;
         }
@@ -33,24 +53,19 @@
             opacity: 0.5;
         }
 
-        .section {
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            padding: 18px;
-            margin: 20px 0;
-        }
-
-        .recovery-key {
+        .address {
             display: block;
             overflow-wrap: anywhere;
-            padding: 15px;
-            background: #f1f1f1;
-            border: 1px solid #ccc;
-            border-radius: 5px;
             font-family: monospace;
-            font-size: 16px;
-            font-weight: bold;
-            margin: 12px 0;
+            padding: 12px;
+            background: #f3f5f7;
+            border-radius: 6px;
+        }
+
+        .status {
+            padding: 12px;
+            background: #f3f5f7;
+            border-radius: 6px;
         }
 
         .warning {
@@ -62,16 +77,12 @@
             color: #176b36;
         }
 
-        .field {
-            display: block;
-            margin: 12px 0;
+        .muted {
+            color: #666;
         }
 
-        .field input {
-            display: block;
-            width: 100%;
-            max-width: 420px;
-            margin-top: 5px;
+        .recovery-key {
+            overflow-wrap: anywhere;
         }
 
         [hidden] {
@@ -81,304 +92,271 @@
 </head>
 
 <body>
-    <h1>TMC Wallet</h1>
+
+    <h1>Мениň TMC gapjygym</h1>
 
     <p>
-        <a href="{% url 'dashboard' %}">Back to Dashboard</a>
+        <a href="{% url 'dashboard' %}">Dolandyryş paneline dolanmak</a>
     </p>
 
     {% if messages %}
         {% for message in messages %}
-            <p>{{ message }}</p>
+            <p class="{{ message.tags }}">{{ message }}</p>
         {% endfor %}
     {% endif %}
 
+    <!-- Gapjyk barada düşündiriş -->
+    <section class="section">
+        <h2>TMC gapjygy barada</h2>
+
+        <p>
+            TMC gapjygy ulanyjy hasaba alnanda awtomatiki döredilýär.
+            Bu sahypada gapjygyňyzyň salgysyny, balansyny we tor ýagdaýyny
+            görüp, onuň ätiýaçlyk nusgasyny alyp bilersiňiz.
+        </p>
+
+        <p>
+            Gapjygyň şahsy açary ulanyjynyň gözegçiliginde saklanýar.
+            Şahsy açar açyk görnüşde serwere iberilmeýär.
+        </p>
+
+        <p>
+            <strong>Üns beriň:</strong>
+            Recovery Key we gapjyk parolyňyzy hiç kime bermäň.
+            Olary howpsuz ýerde saklaň.
+        </p>
+    </section>
+
     {% if wallet and wallet.address %}
+
+        <!-- Gapjyk maglumatlary -->
         <section class="section">
-            <h2>Connected Wallet</h2>
+            <h2>Gapjyk maglumatlary</h2>
 
-            <p>
-                Address:
-                <strong id="connected-wallet-address">{{ wallet.address }}</strong>
-                <button type="button" id="copy-address-button">
-                    Copy Address
-                </button>
-            </p>
+            <p><strong>Gapjyk salgysy:</strong></p>
 
-            <h3>Wallet Balance</h3>
+            <span class="address" id="connected-wallet-address">
+                {{ wallet.address }}
+            </span>
 
-            {% if wallet_balance_display != None %}
-                <p><strong>{{ wallet_balance_display }} TMC</strong></p>
-            {% else %}
-                <p>Balance is currently unavailable.</p>
-            {% endif %}
+            <button type="button" id="copy-address-button">
+                Salgyny göçürmek
+            </button>
 
-            {% if wallet_nonce != None %}
-                <p>Nonce: {{ wallet_nonce }}</p>
-            {% endif %}
-
-            <h3>Receive TMC</h3>
+            <h3>QR-kod</h3>
 
             {% if wallet_qr_code %}
                 <img
                     src="{{ wallet_qr_code }}"
-                    alt="TMC wallet address QR code"
+                    alt="TMC gapjygynyň QR-kody"
                     width="200"
                     height="200"
                 >
             {% endif %}
 
-            <p>Share your QR code or public address to receive TMC.</p>
+            <p class="muted">
+                TMC almak üçin gapjyk salgysyny ýa-da QR-kody
+                beýleki ulanyjylara iberip bilersiňiz.
+            </p>
+        </section>
 
-            <h3>Registration Information</h3>
+        <!-- Balans -->
+        <section class="section">
+            <h2>Balans</h2>
+
+            {% if wallet_balance_display != None %}
+                <p>
+                    <strong>{{ wallet_balance_display }} TMC</strong>
+                </p>
+            {% else %}
+                <p class="muted">
+                    Balans barada maglumat häzir elýeterli däl.
+                </p>
+            {% endif %}
 
             <p>
-                Registration status:
-                <strong>{{ wallet.registration_status }}</strong>
+                <strong>Nonce:</strong>
+                {% if wallet_nonce != None %}
+                    {{ wallet_nonce }}
+                {% else %}
+                    Elýeterli däl
+                {% endif %}
+            </p>
+        </section>
+
+        <!-- Hasaba alyş ýagdaýy -->
+        <section class="section">
+            <h2>Blokçeýndäki hasaba alyş ýagdaýy</h2>
+
+            <p class="status">
+                {% if wallet.registration_status == "registered" %}
+                    <strong class="success">Hasaba alyndy</strong>
+                    <br>
+                    Gapjygyňyz TMC blokçeýninde hasaba alyndy.
+                {% elif wallet.registration_status == "submitted" %}
+                    <strong>Tranzaksiýa tora iberildi</strong>
+                    <br>
+                    Tranzaksiýanyň blokda ýerine ýetirilmegine garaşylýar.
+                {% elif wallet.registration_status == "failed" %}
+                    <strong class="warning">Hasaba alyş şowsuz boldy</strong>
+                    <br>
+                    Hasaba alyş gaýtadan synanyşmagy talap edip biler.
+                {% else %}
+                    <strong>Garaşylýar</strong>
+                    <br>
+                    Gapjygyň hasaba alnyş ýagdaýy garaşylýar.
+                {% endif %}
             </p>
 
             {% if wallet.registration_tx_hash %}
                 <p>
-                    Transaction hash:
-                    {{ wallet.registration_tx_hash }}
+                    <strong>Tranzaksiýanyň Hash:</strong>
                 </p>
+                <span class="address">
+                    {{ wallet.registration_tx_hash }}
+                </span>
             {% endif %}
 
             {% if network_error %}
-                <p>{{ network_error }}</p>
+                <p class="warning">{{ network_error }}</p>
             {% endif %}
-        </section>
-    {% else %}
-        <section class="section">
-            <h2>No Wallet Connected</h2>
-            <p>Create a new TMC wallet or import an existing backup.</p>
-        </section>
-    {% endif %}
 
-
-    <!-- ================================================== -->
-    <!-- Wallet password and unlock                          -->
-    <!-- ================================================== -->
-
-    <section class="section">
-        <h2>Wallet Access</h2>
-
-        <label class="field" for="wallet-password">
-            Wallet password:
-            <input
-                type="password"
-                id="wallet-password"
-                minlength="12"
-                autocomplete="current-password"
+            <button
+                type="button"
+                onclick="window.location.reload()"
             >
-        </label>
-
-        {% if wallet and wallet.address %}
-            <button type="button" id="unlock-wallet-button">
-                Unlock with Password
+                Ýagdaýy täzelemek
             </button>
-        {% endif %}
 
-        <label class="field" for="recovery-unlock-key">
-            Recovery Key:
-            <input
-                type="password"
-                id="recovery-unlock-key"
-                autocomplete="off"
-                placeholder="Enter your 64-character Recovery Key"
-            >
-        </label>
-
-        {% if wallet and wallet.address %}
-            <button type="button" id="recovery-unlock-button">
-                Unlock with Recovery Key
-            </button>
-        {% endif %}
-
-        <button
-            type="button"
-            id="export-wallet-button"
-            disabled
-        >
-            Export Backup
-        </button>
-
-        <p id="wallet-status" aria-live="polite">
-            {% if wallet and wallet.address %}
-                Wallet is locked.
-            {% else %}
-                No wallet selected.
-            {% endif %}
-        </p>
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- Create new wallet                                    -->
-    <!-- ================================================== -->
-
-    <section class="section" id="create-wallet-section">
-        <h2>Create New Wallet</h2>
-
-        <label class="field" for="new-wallet-password">
-            New wallet password:
-            <input
-                type="password"
-                id="new-wallet-password"
-                minlength="12"
-                autocomplete="new-password"
-            >
-        </label>
-
-        <label class="field" for="wallet-password-confirm">
-            Confirm password:
-            <input
-                type="password"
-                id="wallet-password-confirm"
-                minlength="12"
-                autocomplete="new-password"
-            >
-        </label>
-
-        <button type="button" id="create-wallet-button">
-            Create New Wallet
-        </button>
-
-        <div id="recovery-confirmation-section" hidden>
-            <hr>
-
-            <h3>Save Your Recovery Key</h3>
-
-            <p class="warning">
-                IMPORTANT: This Recovery Key is shown only once.
-                If you lose it and forget your password, you may
-                permanently lose access to your wallet.
+            <p class="muted">
+                Ýagdaý täzelenende ulgam blokçeýn bilen täzeden
+                baglanyşyp, hasaba alnyşy barlaýar.
             </p>
+        </section>
+
+        <!-- Gapjygy açmak we ätiýaçlyk nusgasy -->
+        <section class="section">
+            <h2>Gapjyga girmek we ätiýaçlyk nusgasy</h2>
 
             <p>
-                Write down this key and keep it somewhere secure.
-                Do not send it to anyone.
+                Gapjygyň salgysyny we balansyny görmek üçin ony açmak
+                hökman däl. Emma ätiýaçlyk nusgasyny almak ýa-da
+                tranzaksiýa gol çekmek üçin gapjygy açmaly.
             </p>
 
-            <code
-                id="new-recovery-key"
-                class="recovery-key"
-            ></code>
-
-            <button
-                type="button"
-                id="copy-recovery-key-button"
-            >
-                Copy Recovery Key
-            </button>
-
-            <label class="field">
+            <label class="field" for="wallet-password">
+                Gapjyk paroly:
                 <input
-                    type="checkbox"
-                    id="recovery-saved-checkbox"
+                    type="password"
+                    id="wallet-password"
+                    autocomplete="current-password"
                 >
-                I have saved my Recovery Key in a safe place.
             </label>
 
+            <button type="button" id="unlock-wallet-button">
+                Parol bilen açmak
+            </button>
+
+            <hr>
+
+            <label class="field" for="recovery-unlock-key">
+                Recovery Key:
+                <input
+                    type="password"
+                    id="recovery-unlock-key"
+                    maxlength="64"
+                    autocomplete="off"
+                    placeholder="64 simwolly Recovery Key"
+                >
+            </label>
+
+            <button type="button" id="recovery-unlock-button">
+                Recovery Key bilen açmak
+            </button>
+
+            <p id="wallet-status" class="status" aria-live="polite">
+                Gapjyk gulply.
+            </p>
+
+            <h3>Ätiýaçlyk nusgasy</h3>
+
+            <p>
+                Gapjygyňyzyň şifrlenen ätiýaçlyk nusgasyny
+                <code>.tmcwallet</code> formatynda kompýuteriňize
+                ýükläp alyp bilersiňiz.
+            </p>
+
             <button
                 type="button"
-                id="confirm-save-wallet-button"
+                id="export-wallet-button"
                 disabled
             >
-                Confirm and Save Wallet
+                .tmcwallet ätiýaçlyk nusgasyny almak
             </button>
+        </section>
 
-            <button
-                type="button"
-                id="cancel-wallet-creation-button"
-            >
-                Cancel Wallet Creation
-            </button>
-        </div>
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- Import wallet                                        -->
-    <!-- ================================================== -->
-
-    <section class="section">
-        <h2>Import Wallet Backup</h2>
-
-        <p>
-            Select your existing <code>.tmcwallet</code> backup.
-            You can unlock it with either its password or Recovery Key.
-        </p>
-
-        <label class="field" for="wallet-backup-file">
-            Backup file:
-            <input
-                type="file"
-                id="wallet-backup-file"
-                accept=".tmcwallet"
-            >
-        </label>
-
-        <button
-            type="button"
-            id="import-password-button"
-        >
-            Import with Password
-        </button>
-
-        <button
-            type="button"
-            id="import-recovery-button"
-        >
-            Import with Recovery Key
-        </button>
-    </section>
-
-
-    <!-- ================================================== -->
-    <!-- Blockchain registration                              -->
-    <!-- ================================================== -->
-
-    <form
-        method="POST"
-        id="wallet-registration-form"
-        {% if wallet and wallet.address %}
+        <!-- Täzeden hasaba alyş diňe zerur ýagdaýda -->
+        <form
+            method="POST"
+            id="wallet-registration-form"
             {% if wallet.registration_status == "registered" or wallet.registration_status == "submitted" %}
                 hidden
+            {% elif wallet.registration_status == "pending" and wallet.registration_tx_hash %}
+                hidden
             {% endif %}
-        {% else %}
-            hidden
-        {% endif %}
-    >
-        {% csrf_token %}
-
-        <input
-            type="hidden"
-            name="wallet_address"
-            id="wallet-address"
         >
+            {% csrf_token %}
 
-        <input
-            type="hidden"
-            name="wallet_public_key"
-            id="wallet-public-key"
-        >
+            <input
+                type="hidden"
+                name="wallet_address"
+                id="wallet-address"
+            >
 
-        <input
-            type="hidden"
-            name="wallet_transaction"
-            id="wallet-transaction"
-        >
+            <input
+                type="hidden"
+                name="wallet_public_key"
+                id="wallet-public-key"
+            >
 
-        <button
-            type="submit"
-            id="register-wallet-button"
-            disabled
-        >
-            Register Wallet on TMC
-        </button>
-    </form>
+            <input
+                type="hidden"
+                name="wallet_transaction"
+                id="wallet-transaction"
+            >
 
+            <section class="section">
+                <h2>Gapjygy hasaba almak</h2>
+
+                <p>
+                    Bu bölüm diňe gapjyk entek hasaba alynmadyk
+                    ýa-da öňki hasaba alyş şowsuz bolan ýagdaýynda
+                    ulanylýar.
+                </p>
+
+                <button
+                    type="submit"
+                    id="register-wallet-button"
+                    disabled
+                >
+                    TMC torunda hasaba almak
+                </button>
+            </section>
+        </form>
+
+    {% else %}
+
+        <section class="section">
+            <h2>Gapjyk tapylmady</h2>
+
+            <p>
+                Ulanyjy hasaba alnanda gapjyk awtomatiki döredilmelidir.
+                Eger bu bölüm boş bolsa, hasabyňyzyň gapjyk maglumatlaryny
+                barlamak üçin administrator bilen habarlaşyň.
+            </p>
+        </section>
+
+    {% endif %}
 
     <input
         type="hidden"
@@ -389,10 +367,6 @@
     <script src="{% static 'accounts/js/tmc_wallet.js' %}"></script>
 
     <script>
-        // ==================================================
-        // Initial state
-        // ==================================================
-
         const walletPassword =
             document.getElementById("wallet-password");
 
@@ -411,18 +385,15 @@
         const serverWalletAddress =
             document.getElementById("server-wallet-address");
 
-        const hasServerWallet =
-            Boolean(serverWalletAddress.value);
-
-        const serverRegistrationStatus =
-            "{{ wallet.registration_status|default:''|escapejs }}";
-
         let activeWallet = null;
-        let pendingWallet = null;
 
         function setWalletStatus(message, isError = false) {
+            if (!walletStatus) return;
+
             walletStatus.textContent = message;
-            walletStatus.className = isError ? "warning" : "";
+            walletStatus.className = isError
+                ? "status warning"
+                : "status";
         }
 
         function setRegistrationWallet(wallet) {
@@ -436,42 +407,22 @@
         function setActiveWallet(wallet) {
             activeWallet = wallet;
 
-            exportButton.disabled = false;
-
-            setRegistrationWallet(wallet);
-
-            if (registerButton) {
-                registerButton.disabled = false;
+            if (exportButton) {
+                exportButton.disabled = false;
             }
 
-            setWalletStatus("Wallet successfully unlocked.");
+            if (registrationForm && registerButton) {
+                setRegistrationWallet(wallet);
+
+                if (!registrationForm.hidden) {
+                    registerButton.disabled = false;
+                }
+            }
+
+            setWalletStatus("Gapjyk üstünlikli açyldy.");
         }
 
-        function clearPendingWallet() {
-            pendingWallet = null;
-
-            document.getElementById(
-                "recovery-confirmation-section"
-            ).hidden = true;
-
-            document.getElementById(
-                "new-recovery-key"
-            ).textContent = "";
-
-            document.getElementById(
-                "recovery-saved-checkbox"
-            ).checked = false;
-
-            document.getElementById(
-                "confirm-save-wallet-button"
-            ).disabled = true;
-        }
-
-
-        // ==================================================
-        // Existing wallet: unlock with password
-        // ==================================================
-
+        // Parol bilen gapjygy açmak
         const unlockButton =
             document.getElementById("unlock-wallet-button");
 
@@ -481,12 +432,12 @@
                 const address = serverWalletAddress.value;
 
                 if (!password) {
-                    alert("Enter your wallet password.");
+                    alert("Gapjyk parolyny giriziň.");
                     return;
                 }
 
                 unlockButton.disabled = true;
-                setWalletStatus("Unlocking wallet...");
+                setWalletStatus("Gapjyk açylýar...");
 
                 try {
                     const wallet = await unlockTMCWallet(
@@ -496,24 +447,22 @@
 
                     setActiveWallet(wallet);
 
+                    walletPassword.value = "";
+
                 } catch (error) {
                     console.error(error);
+
                     setWalletStatus(
-                        "Wallet unlock failed: " + error.message,
+                        "Gapjygy açmak başartmady: " + error.message,
                         true
                     );
-
                 } finally {
                     unlockButton.disabled = false;
                 }
             });
         }
 
-
-        // ==================================================
-        // Existing wallet: unlock with Recovery Key
-        // ==================================================
-
+        // Recovery Key bilen gapjygy açmak
         const recoveryUnlockButton =
             document.getElementById("recovery-unlock-button");
 
@@ -523,18 +472,18 @@
                 async function() {
                     const address = serverWalletAddress.value;
 
-                    const recoveryKey =
-                        document.getElementById(
-                            "recovery-unlock-key"
-                        ).value.trim();
+                    const recoveryInput =
+                        document.getElementById("recovery-unlock-key");
+
+                    const recoveryKey = recoveryInput.value.trim();
 
                     if (!recoveryKey) {
-                        alert("Enter your Recovery Key.");
+                        alert("Recovery Key giriziň.");
                         return;
                     }
 
                     recoveryUnlockButton.disabled = true;
-                    setWalletStatus("Unlocking with Recovery Key...");
+                    setWalletStatus("Recovery Key barlanýar...");
 
                     try {
                         const wallet =
@@ -544,14 +493,16 @@
                             );
 
                         setActiveWallet(wallet);
+                        recoveryInput.value = "";
 
                     } catch (error) {
                         console.error(error);
+
                         setWalletStatus(
-                            "Recovery failed: " + error.message,
+                            "Gapjygy dikeltmek başartmady: "
+                            + error.message,
                             true
                         );
-
                     } finally {
                         recoveryUnlockButton.disabled = false;
                     }
@@ -559,392 +510,38 @@
             );
         }
 
-
-        // ==================================================
-        // Create wallet: stage 1
-        // ==================================================
-
-        const createButton =
-            document.getElementById("create-wallet-button");
-
-        createButton.addEventListener("click", async function() {
-            const password =
-                document.getElementById(
-                    "new-wallet-password"
-                ).value;
-
-            const confirmation =
-                document.getElementById(
-                    "wallet-password-confirm"
-                ).value;
-
-            if (password.length < 12) {
-                alert(
-                    "Wallet password must contain at least 12 characters."
-                );
-                return;
-            }
-
-            if (password !== confirmation) {
-                alert("Wallet passwords do not match.");
-                return;
-            }
-
-            createButton.disabled = true;
-
-            setWalletStatus("Creating wallet securely...");
-
-            try {
-                const created = await createTMCWallet(password);
-
-                pendingWallet = created;
-
-                document.getElementById(
-                    "new-recovery-key"
-                ).textContent = created.recoveryKey;
-
-                document.getElementById(
-                    "recovery-confirmation-section"
-                ).hidden = false;
-
-                document.getElementById(
-                    "recovery-confirmation-section"
-                ).scrollIntoView({
-                    behavior: "smooth",
-                    block: "center"
-                });
-
-                setWalletStatus(
-                    "Wallet prepared. Save your Recovery Key before continuing."
-                );
-
-            } catch (error) {
-                console.error(error);
-
-                setWalletStatus(
-                    "Wallet creation failed: " + error.message,
-                    true
-                );
-
-                alert("Wallet creation failed: " + error.message);
-
-            } finally {
-                createButton.disabled = false;
-            }
-        });
-
-
-        // ==================================================
-        // Copy Recovery Key
-        // ==================================================
-
-        document.getElementById(
-            "copy-recovery-key-button"
-        ).addEventListener("click", async function() {
-            if (!pendingWallet) {
-                return;
-            }
-
-            try {
-                await navigator.clipboard.writeText(
-                    pendingWallet.recoveryKey
-                );
-
-                setWalletStatus("Recovery Key copied. Save it securely.");
-
-            } catch (error) {
-                alert(
-                    "Copy failed. Select and copy the Recovery Key manually."
-                );
-            }
-        });
-
-
-        // ==================================================
-        // Recovery Key confirmation checkbox
-        // ==================================================
-
-        const recoveryCheckbox =
-            document.getElementById("recovery-saved-checkbox");
-
-        const confirmSaveButton =
-            document.getElementById("confirm-save-wallet-button");
-
-        recoveryCheckbox.addEventListener("change", function() {
-            confirmSaveButton.disabled =
-                !recoveryCheckbox.checked || !pendingWallet;
-        });
-
-
-        // ==================================================
-        // Create wallet: stage 2
-        // ==================================================
-
-        confirmSaveButton.addEventListener("click", async function() {
-            if (!pendingWallet || !recoveryCheckbox.checked) {
-                return;
-            }
-
-            confirmSaveButton.disabled = true;
-            createButton.disabled = true;
-
-            setWalletStatus("Saving encrypted wallet...");
-
-            try {
-                const transaction = pendingWallet.transaction;
-
-                await confirmAndSaveCreatedWallet(pendingWallet);
-
-                const address = pendingWallet.address;
-
-                const password =
-                    document.getElementById(
-                        "new-wallet-password"
-                    ).value;
-
-                // The pending object no longer contains Recovery Key.
-                clearPendingWallet();
-
-                const wallet = await unlockTMCWallet(
-                    address,
-                    password
-                );
-
-                setActiveWallet(wallet);
-
-                // Keep the signed registration transaction for submission.
-                document.getElementById(
-                    "wallet-transaction"
-                ).value = JSON.stringify(transaction);
-
-                registrationForm.hidden = false;
-
-                document.getElementById(
-                    "new-wallet-password"
-                ).value = "";
-
-                document.getElementById(
-                    "wallet-password-confirm"
-                ).value = "";
-
-                setWalletStatus(
-                    "Wallet saved. You can now register it on TMC."
-                );
-
-                alert(
-                    "Wallet saved successfully. Keep your Recovery Key safe."
-                );
-
-            } catch (error) {
-                console.error(error);
-
-                setWalletStatus(
-                    "Wallet save failed: " + error.message,
-                    true
-                );
-
-                alert("Wallet save failed: " + error.message);
-
-                confirmSaveButton.disabled = false;
-            } finally {
-                createButton.disabled = false;
-            }
-        });
-
-
-        // ==================================================
-        // Cancel pending creation
-        // ==================================================
-
-        document.getElementById(
-            "cancel-wallet-creation-button"
-        ).addEventListener("click", function() {
-            if (
-                !confirm(
-                    "Cancel wallet creation? The unsaved wallet and its Recovery Key will be discarded."
-                )
-            ) {
-                return;
-            }
-
-            clearPendingWallet();
-
-            setWalletStatus(
-                "Wallet creation cancelled. No wallet was saved."
-            );
-        });
-
-
-        // ==================================================
-        // Import wallet with password
-        // ==================================================
-
-        const backupFile =
-            document.getElementById("wallet-backup-file");
-
-        document.getElementById(
-            "import-password-button"
-        ).addEventListener("click", async function() {
-            const file = backupFile.files[0];
-            const password = walletPassword.value;
-
-            if (!file) {
-                alert("Select a .tmcwallet backup file.");
-                return;
-            }
-
-            if (!password) {
-                alert("Enter the wallet password.");
-                return;
-            }
-
-            const button = this;
-            button.disabled = true;
-
-            setWalletStatus("Importing wallet with password...");
-
-            try {
-                const imported = await importTMCWallet(
-                    file,
-                    password
-                );
-
-                const wallet = await unlockTMCWallet(
-                    imported.address,
-                    password
-                );
-
-                setActiveWallet(wallet);
-
-                registrationForm.hidden = false;
-
-                setWalletStatus(
-                    "Wallet imported and unlocked successfully."
-                );
-
-                alert("Wallet imported successfully.");
-
-            } catch (error) {
-                console.error(error);
-
-                setWalletStatus(
-                    "Wallet import failed: " + error.message,
-                    true
-                );
-
-                alert("Wallet import failed: " + error.message);
-
-            } finally {
-                button.disabled = false;
-                backupFile.value = "";
-            }
-        });
-
-
-        // ==================================================
-        // Import wallet with Recovery Key
-        // ==================================================
-
-        document.getElementById(
-            "import-recovery-button"
-        ).addEventListener("click", async function() {
-            const file = backupFile.files[0];
-
-            const recoveryKey =
-                document.getElementById(
-                    "recovery-unlock-key"
-                ).value.trim();
-
-            if (!file) {
-                alert("Select a .tmcwallet backup file.");
-                return;
-            }
-
-            if (!recoveryKey) {
-                alert("Enter your Recovery Key.");
-                return;
-            }
-
-            const button = this;
-            button.disabled = true;
-
-            setWalletStatus("Importing wallet with Recovery Key...");
-
-            try {
-                const imported =
-                    await importTMCWalletWithRecovery(
-                        file,
-                        recoveryKey
+        // Ätiýaçlyk nusgasyny eksport etmek
+        if (exportButton) {
+            exportButton.addEventListener("click", async function() {
+                if (!activeWallet) {
+                    alert("Ilki gapjygy açyň.");
+                    return;
+                }
+
+                exportButton.disabled = true;
+
+                try {
+                    await exportTMCWallet(activeWallet.address);
+
+                    setWalletStatus(
+                        "Ätiýaçlyk nusgasy üstünlikli alyndy."
                     );
 
-                const wallet =
-                    await unlockTMCWalletWithRecovery(
-                        imported.address,
-                        recoveryKey
+                } catch (error) {
+                    console.error(error);
+
+                    setWalletStatus(
+                        "Ätiýaçlyk nusgasyny almak başartmady: "
+                        + error.message,
+                        true
                     );
+                } finally {
+                    exportButton.disabled = false;
+                }
+            });
+        }
 
-                setActiveWallet(wallet);
-
-                registrationForm.hidden = false;
-
-                setWalletStatus(
-                    "Wallet imported and unlocked with Recovery Key."
-                );
-
-                alert("Wallet imported successfully.");
-
-            } catch (error) {
-                console.error(error);
-
-                setWalletStatus(
-                    "Recovery import failed: " + error.message,
-                    true
-                );
-
-                alert("Recovery import failed: " + error.message);
-
-            } finally {
-                button.disabled = false;
-                backupFile.value = "";
-            }
-        });
-
-
-        // ==================================================
-        // Export wallet
-        // ==================================================
-
-        exportButton.addEventListener("click", async function() {
-            if (!activeWallet) {
-                alert("Unlock your wallet first.");
-                return;
-            }
-
-            exportButton.disabled = true;
-
-            try {
-                await exportTMCWallet(activeWallet.address);
-
-                setWalletStatus("Wallet backup exported.");
-
-            } catch (error) {
-                console.error(error);
-
-                setWalletStatus(
-                    "Backup export failed: " + error.message,
-                    true
-                );
-
-            } finally {
-                exportButton.disabled = false;
-            }
-        });
-
-
-        // ==================================================
-        // Copy wallet address
-        // ==================================================
-
+        // Gapjyk salgysyny göçürmek
         const copyAddressButton =
             document.getElementById("copy-address-button");
 
@@ -957,63 +554,63 @@
 
                 try {
                     await navigator.clipboard.writeText(address);
-                    alert("Wallet address copied.");
-
-                } catch {
-                    alert("Could not copy wallet address.");
+                    alert("Gapjyk salgysy göçürildi.");
+                } catch (error) {
+                    alert("Salgyny göçürmek başartmady.");
                 }
             });
         }
 
+        // Hasaba alyş tranzaksiýasyna gol çekmek
+        if (registrationForm) {
+            registrationForm.addEventListener(
+                "submit",
+                async function(event) {
+                    event.preventDefault();
 
-        // ==================================================
-        // Register wallet on blockchain
-        // ==================================================
+                    if (!activeWallet) {
+                        alert("Ilki gapjygy açyň.");
+                        return;
+                    }
 
-        registrationForm.addEventListener(
-            "submit",
-            async function(event) {
-                event.preventDefault();
-
-                if (!activeWallet) {
-                    alert("Unlock your wallet first.");
-                    return;
-                }
-
-                registerButton.disabled = true;
-
-                setWalletStatus("Signing registration transaction...");
-
-                try {
-                    const signedTransaction =
-                        await signWalletRegistration(activeWallet);
-
-                    setRegistrationWallet(activeWallet);
-
-                    document.getElementById(
-                        "wallet-transaction"
-                    ).value = JSON.stringify(signedTransaction);
+                    registerButton.disabled = true;
 
                     setWalletStatus(
-                        "Submitting registration transaction..."
+                        "Hasaba alyş tranzaksiýasyna gol çekilýär..."
                     );
 
-                    HTMLFormElement.prototype.submit.call(
-                        registrationForm
-                    );
+                    try {
+                        const signedTransaction =
+                            await signWalletRegistration(activeWallet);
 
-                } catch (error) {
-                    console.error(error);
+                        setRegistrationWallet(activeWallet);
 
-                    setWalletStatus(
-                        "Registration failed: " + error.message,
-                        true
-                    );
+                        document.getElementById(
+                            "wallet-transaction"
+                        ).value = JSON.stringify(signedTransaction);
 
-                    registerButton.disabled = false;
+                        setWalletStatus(
+                            "Tranzaksiýa TMC toruna iberilýär..."
+                        );
+
+                        HTMLFormElement.prototype.submit.call(
+                            registrationForm
+                        );
+
+                    } catch (error) {
+                        console.error(error);
+
+                        setWalletStatus(
+                            "Hasaba alyş şowsuz boldy: " + error.message,
+                            true
+                        );
+
+                        registerButton.disabled = false;
+                    }
                 }
-            }
-        );
+            );
+        }
     </script>
+
 </body>
 </html>

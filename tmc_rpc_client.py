@@ -145,10 +145,15 @@ class TMCRPCClient:
         ):
             raise ValueError("Tranzaksiýa hash nädogry.")
 
-        return self._request(
-            "tx",
-            {
-                "hash": "0x" + normalized_hash.upper(),
-                "prove": "false",
-            },
-        )
+        try:
+            return self._request(
+                "tx",
+                {
+                    "hash": "0x" + normalized_hash.upper(),
+                    "prove": "false",
+                },
+            )
+        except TMCClientError as exc:
+            if "not found" in str(exc).lower():
+                return None
+            raise

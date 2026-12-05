@@ -69,21 +69,63 @@ def sync_wallet_registration(wallet):
     """
     Gapjygyň TMC blokcheýninde hasaba alnandygyny barlamak.
     """
-    if wallet.registration_status == Wallet.RegistrationStatus.REGISTERED:
-        return get_wallet_account(wallet.address)
 
-    account = get_wallet_account(wallet.address)
-
-    if account is None:
+    if not wallet.address or not wallet.public_key:
         return None
 
-    # Hasap salgysynyň degişli açara degişlidigini barlamak
-    if account.get("public_key") != wallet.public_key:
+    # 1. Ilki blokcheýnde hasaby barlamak.
+    account = get_wallet_account(wallet.address)
+
+    if account is not None:
+        if account.get("public_key") != wallet.public_key:
+            raise TMCClientError(
+                "Blokcheýndäki açar gapjyk maglumatlaryna gabat gelenok."
+            )
+
+        if (
+            wallet.registration_status
+            != Wallet.RegistrationStatus.REGISTERED
+        ):
+            wallet.registration_status = (
+                Wallet.RegistrationStatus.REGISTERED
+            )
+            wallet.save(update_fields=["registration_status"])
+
+        return account
+
+    # 2. Hasap ýok bolsa, saklanan tranzaksiýany barlamak.
+    tx_hash = wallet.registration_tx_hash
+
+    if not tx_hash:
+        return None
+
+    tx_data = _client.get_transaction(tx_hash)
+
+    # 3. Tranzaksiýa entek tapylmady.
+    if tx_data is None:
+        return None
+
+    # 4. Tranzaksiýanyň blokda ýerine ýetirilendigini barlamak.
+    try:
+        height = int(tx_data.get("height", 0))
+        tx_result = tx_data.get("tx_result", {})
+        tx_code = int(tx_result.get("code", -1))
+    except (TypeError, ValueError, AttributeError):
         raise TMCClientError(
-            "Blokcheýndäki açar gapjyk maglumatlaryna gabat gelenok."
+            "Tranzaksiýanyň jogaby nädogry formatda."
         )
 
-    wallet.registration_status = Wallet.RegistrationStatus.REGISTERED
-    wallet.save(update_fields=["registration_status"])
+    if height <= 0:
+        return None
 
-    return account
+    # 5. Blokda ýerine ýetirilen tranzaksiýa ýalňyşlyk bilen tamamlandy.
+    if tx_code != 0:
+        wallet.registration_status = (
+            Wallet.RegistrationStatus.FAILED
+        )
+        wallet.save(update_fields=["registration_status"])
+        return None
+
+    # 6. Tranzaksiýa üstünlikli, emma hasap entek görünmeýär.
+    # Indiki barlagda hasaby täzeden gözläris.
+    return None
