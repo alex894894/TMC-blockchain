@@ -24,13 +24,25 @@
 
     <hr>
 
-    <h2>My TMC Wallet</h2>
+    <h2>Meniň TMC gapjygym</h2>
 
-    <p>
-        <a href="{% url 'wallet' %}">
-            Open My TMC Wallet
-        </a>
-    </p>
+    {% if has_wallet %}
+        <p>Siziň TMC gapjygyňyz eýýäm döredildi.</p>
+
+        <p>
+            <a href="{% url 'wallet' %}">
+                TMC gapjygymy açmak
+            </a>
+        </p>
+    {% else %}
+        <p>Sizde entek TMC gapjygy ýok.</p>
+
+        <p>
+            <a href="{% url 'wallet' %}">
+                TMC gapjygyny döretmek
+            </a>
+        </p>
+    {% endif %}
 
     <hr>
 

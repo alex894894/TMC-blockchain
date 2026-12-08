@@ -1145,3 +1145,261 @@ async function testTMCWalletRestore(address, password) {
         public_key: wallet.public_key
     };
 }
+
+// ============================================================
+// 16. Wallet creation page handlers
+// ============================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+    const createButton = document.getElementById(
+        "create-wallet-button"
+    );
+
+    // Bu sahypada gapjyk döretmek bölümi ýok bolsa, çyk.
+    if (!createButton) {
+        return;
+    }
+
+    const passwordInput = document.getElementById(
+        "create-wallet-password"
+    );
+
+    const confirmPasswordInput = document.getElementById(
+        "confirm-wallet-password"
+    );
+
+    const createStatus = document.getElementById(
+        "create-wallet-status"
+    );
+
+    const recoverySection = document.getElementById(
+        "recovery-confirmation-section"
+    );
+
+    const recoveryDisplay = document.getElementById(
+        "created-recovery-key"
+    );
+
+    const addressDisplay = document.getElementById(
+        "created-wallet-address"
+    );
+
+    const copyRecoveryButton = document.getElementById(
+        "copy-recovery-key-button"
+    );
+
+    const recoveryInput = document.getElementById(
+        "confirm-recovery-key"
+    );
+
+    const recoverySavedCheckbox = document.getElementById(
+        "recovery-key-saved"
+    );
+
+    const confirmCreationButton = document.getElementById(
+        "confirm-wallet-creation-button"
+    );
+
+    const submitForm = document.getElementById(
+        "wallet-creation-submit-form"
+    );
+
+    const addressField = document.getElementById(
+        "created-wallet-address-input"
+    );
+
+    const publicKeyField = document.getElementById(
+        "created-wallet-public-key-input"
+    );
+
+    const transactionField = document.getElementById(
+        "created-wallet-transaction-input"
+    );
+
+    const keystoreField = document.getElementById(
+        "created-wallet-keystore-input"
+    );
+
+    let pendingWallet = null;
+
+    // --------------------------------------------------------
+    // Stage 1: Create wallet
+    // --------------------------------------------------------
+
+    createButton.addEventListener("click", async () => {
+        if (pendingWallet) {
+            return;
+        }
+
+        const password = passwordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
+
+        if (password !== confirmPassword) {
+            createStatus.textContent =
+                "Girizilen parollar biri-birine gabat gelenok.";
+            return;
+        }
+
+        if (password.length < 12) {
+            createStatus.textContent =
+                "Gapjyk paroly azyndan 12 simwoldan ybarat bolmaly.";
+            return;
+        }
+
+        createButton.disabled = true;
+        createStatus.textContent =
+            "TMC gapjygy döredilýär. Garaşyň...";
+
+        try {
+            pendingWallet = await createTMCWallet(password);
+
+            passwordInput.value = "";
+            confirmPasswordInput.value = "";
+
+            addressDisplay.textContent =
+                "Gapjyk salgysy: " + pendingWallet.address;
+
+            recoveryDisplay.textContent =
+                pendingWallet.recoveryKey;
+
+            recoveryInput.value = "";
+            recoverySavedCheckbox.checked = false;
+            confirmCreationButton.disabled = true;
+
+            recoverySection.hidden = false;
+
+            createStatus.textContent =
+                "Gapjyk döredildi. Recovery Key-i howpsuz ýerde saklaň.";
+
+            recoverySection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        } catch (error) {
+            pendingWallet = null;
+
+            createStatus.textContent =
+                "Ýalňyşlyk: " + error.message;
+
+            createButton.disabled = false;
+        }
+    });
+
+    // --------------------------------------------------------
+    // Copy Recovery Key
+    // --------------------------------------------------------
+
+    copyRecoveryButton.addEventListener("click", async () => {
+        if (!pendingWallet || !pendingWallet.recoveryKey) {
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(
+                pendingWallet.recoveryKey
+            );
+
+            createStatus.textContent =
+                "Recovery Key göçürildi. Ony howpsuz ýerde saklaň.";
+
+        } catch (error) {
+            createStatus.textContent =
+                "Awtomatiki göçürmek başartmady. Recovery Key-i el bilen göçüriň.";
+        }
+    });
+
+    // --------------------------------------------------------
+    // Stage 2: Check Recovery Key confirmation
+    // --------------------------------------------------------
+
+    function updateConfirmationButton() {
+        if (!pendingWallet) {
+            confirmCreationButton.disabled = true;
+            return;
+        }
+
+        const enteredKey = recoveryInput.value.trim();
+
+        const keyMatches =
+            enteredKey.toLowerCase() ===
+            pendingWallet.recoveryKey.toLowerCase();
+
+        confirmCreationButton.disabled = !(
+            keyMatches &&
+            recoverySavedCheckbox.checked
+        );
+    }
+
+    recoveryInput.addEventListener(
+        "input",
+        updateConfirmationButton
+    );
+
+    recoverySavedCheckbox.addEventListener(
+        "change",
+        updateConfirmationButton
+    );
+
+    // --------------------------------------------------------
+    // Stage 3: Save locally and submit to Django
+    // --------------------------------------------------------
+
+    confirmCreationButton.addEventListener(
+        "click",
+        async () => {
+            if (
+                !pendingWallet ||
+                !recoverySavedCheckbox.checked ||
+                recoveryInput.value.trim().toLowerCase() !==
+                    pendingWallet.recoveryKey.toLowerCase()
+            ) {
+                createStatus.textContent =
+                    "Recovery Key-i dogry giriziň we onuň saklanandygyny tassyklaň.";
+                return;
+            }
+
+            confirmCreationButton.disabled = true;
+            createStatus.textContent =
+                "Gapjyk howpsuz saklanýar...";
+
+            try {
+                // Save encrypted Keystore in browser IndexedDB.
+                const savedWallet =
+                    await confirmAndSaveCreatedWallet(
+                        pendingWallet
+                    );
+
+                // Prepare the POST request to Django.
+                addressField.value = savedWallet.address;
+                publicKeyField.value = savedWallet.public_key;
+
+                transactionField.value = JSON.stringify(
+                    pendingWallet.transaction
+                );
+
+                keystoreField.value = JSON.stringify(
+                    pendingWallet.keystore
+                );
+
+                // Remove Recovery Key from page and pending object.
+                recoveryDisplay.textContent = "";
+                recoveryInput.value = "";
+
+                pendingWallet = null;
+
+                createStatus.textContent =
+                    "Gapjyk saklandy. Blockchain toruna birikdirilýär...";
+
+                // Submit signed registration transaction.
+                submitForm.submit();
+
+            } catch (error) {
+                createStatus.textContent =
+                    "Ýalňyşlyk: " + error.message;
+
+                confirmCreationButton.disabled = false;
+            }
+        }
+    );
+});

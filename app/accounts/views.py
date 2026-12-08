@@ -42,215 +42,29 @@ def register_view(request):
         form = RegistrationForm(request.POST)
 
         if form.is_valid():
-            transaction_raw = request.POST.get(
-                "wallet_transaction", ""
-            )
-            keystore_raw = request.POST.get(
-                "wallet_keystore", ""
-            )
-            wallet_address = request.POST.get(
-                "wallet_address", ""
-            )
-            wallet_public_key = request.POST.get(
-                "wallet_public_key", ""
-            )
-
             try:
-                if not transaction_raw or not keystore_raw:
-                    raise ValueError(
-                        "Gapjyk maglumatlary tapylmady."
-                    )
-
-                if len(transaction_raw.encode("utf-8")) > MAX_TRANSACTION_SIZE:
-                    raise ValueError(
-                        "Tranzaksiýanyň ölçegi rugsat edilenden uly."
-                    )
-
-                if len(keystore_raw.encode("utf-8")) > MAX_KEYSTORE_SIZE:
-                    raise ValueError(
-                        "Gapjyk bukjasynyň ölçegi rugsat edilenden uly."
-                    )
-
-                transaction_data = json.loads(transaction_raw)
-                keystore = json.loads(keystore_raw)
-
-                if not isinstance(transaction_data, dict):
-                    raise ValueError(
-                        "Tranzaksiýanyň gurluşy nädogry."
-                    )
-
-                if transaction_data.get("type") != "register_account":
-                    raise ValueError(
-                        "Tranzaksiýanyň görnüşi nädogry."
-                    )
-
-                if not re.fullmatch(
-                    r"[0-9a-f]{64}",
-                    wallet_public_key,
-                ):
-                    raise ValueError(
-                        "Açyk açaryň formaty nädogry."
-                    )
-
-                if not verify_transaction(transaction_data):
-                    raise ValueError(
-                        "Tranzaksiýanyň goly nädogry."
-                    )
-
-                expected_address = address_from_public_key(
-                    bytes.fromhex(wallet_public_key)
-                )
-
-                if (
-                    transaction_data.get("address")
-                    != expected_address
-                ):
-                    raise ValueError(
-                        "Tranzaksiýanyň salgysy gabat gelenok."
-                    )
-
-                if (
-                    transaction_data.get("public_key")
-                    != wallet_public_key
-                ):
-                    raise ValueError(
-                        "Tranzaksiýanyň açyk açary gabat gelenok."
-                    )
-
-                if wallet_address != expected_address:
-                    raise ValueError(
-                        "Gapjyk salgysy nädogry."
-                    )
-
-                if (
-                    not isinstance(keystore, dict)
-                    or keystore.get("address") != expected_address
-                    or keystore.get("public_key") != wallet_public_key
-                ):
-                    raise ValueError(
-                        "Keystore maglumatlary gapjyk bilen gabat gelenok."
-                    )
-
-                # Validate the V2 keystore before saving anything.
-                temporary_wallet = Wallet(
-                    address=expected_address,
-                    public_key=wallet_public_key,
-                )
-
-                if not _validate_keystore(
-                    keystore,
-                    temporary_wallet,
-                ):
-                    raise ValueError(
-                        "Şifrlenen gapjyk bukjasynyň gurluşy nädogry."
-                    )
-
-            except (
-                ValueError,
-                TypeError,
-                KeyError,
-                json.JSONDecodeError,
-            ):
-                form.add_error(
-                    None,
-                    "Gapjyk maglumatlaryny, keystore ýa-da "
-                    "tranzaksiýanyň goluny barlap bolmady.",
-                )
-
-                return render(
-                    request,
-                    "accounts/register.html",
-                    {"form": form},
-                )
-
-            try:
-                # Create the Django user and wallet in one DB transaction.
                 with transaction.atomic():
-                    user = form.save(commit=False)
-                    user.save()
+                    user = form.save()
 
-                    wallet = Wallet.objects.create(
-                        user=user,
-                        address=expected_address,
-                        public_key=wallet_public_key,
-                        encrypted_keystore=keystore,
-                        keystore_version=2,
-                        registration_status=(
-                            Wallet.RegistrationStatus.PENDING
-                        ),
-                    )
+            except IntegrityError as e:
+                print("REGISTRATION INTEGRITY ERROR:", repr(e))
 
-            except IntegrityError:
                 form.add_error(
                     None,
-                    "Ulanyjy ýa-da gapjyk maglumatlaryny "
-                    "maglumatlar bazasynda saklamak başartmady.",
+                    "Ulanyjy maglumatlaryny maglumatlar "
+                    "bazasynda saklamak başartmady.",
                 )
+                
+            else:
+                login(request, user)
 
-                return render(
-                    request,
-                    "accounts/register.html",
-                    {"form": form},
-                )
-
-            # The DB records are saved. Now submit the signed transaction.
-            try:
-                result = register_signed_wallet_on_blockchain(
-                    transaction_data
-                )
-
-                wallet.registration_tx_hash = result.get("hash")
-
-                if result.get("code") == 0:
-                    wallet.registration_status = (
-                        Wallet.RegistrationStatus.SUBMITTED
-                    )
-                else:
-                    wallet.registration_status = (
-                        Wallet.RegistrationStatus.FAILED
-                    )
-
-                wallet.save(update_fields=[
-                    "registration_status",
-                    "registration_tx_hash",
-                ])
-
-            except TMCClientError:
-                # Keep the wallet and keystore; blockchain submission can retry.
-                wallet.registration_status = (
-                    Wallet.RegistrationStatus.PENDING
-                )
-                wallet.save(update_fields=["registration_status"])
-
-            login(request, user)
-
-            if (
-                wallet.registration_status
-                == Wallet.RegistrationStatus.SUBMITTED
-            ):
                 messages.success(
                     request,
-                    "Hasabyňyz we TMC gapjygyňyz döredildi. "
-                    "Hasaba alyş tranzaksiýasy tora iberildi.",
-                )
-            elif (
-                wallet.registration_status
-                == Wallet.RegistrationStatus.FAILED
-            ):
-                messages.warning(
-                    request,
-                    "Hasap we gapjyk döredildi, ýöne blokçeýn "
-                    "tranzaksiýasy kabul edilmedi.",
-                )
-            else:
-                messages.warning(
-                    request,
-                    "Hasap we gapjyk döredildi. TMC toruna "
-                    "birikmek başartmady; hasaba alyş soňra "
-                    "gaýtadan synanyşylar.",
+                    "Hasabyňyz üstünlikli döredildi. "
+                    "Indi TMC gapjygyny aýratyn döredip bilersiňiz.",
                 )
 
-            return redirect("wallet")
+                return redirect("dashboard")
 
     else:
         form = RegistrationForm()
@@ -264,11 +78,17 @@ def register_view(request):
 
 @login_required
 def dashboard_view(request):
+    has_wallet = Wallet.objects.filter(
+        user=request.user
+    ).exists()
+
     return render(
         request,
         "accounts/dashboard.html",
+        {
+            "has_wallet": has_wallet,
+        },
     )
-
 
 def generate_wallet_qr(address):
     qr = qrcode.QRCode(
@@ -296,10 +116,23 @@ def generate_wallet_qr(address):
 @login_required
 def wallet_view(request):
     if request.method == "POST":
+        # 1. Maglumatlary almak we barlamak.
         try:
-            transaction_data = json.loads(
-                request.POST.get("wallet_transaction", "")
+            transaction_raw = request.POST.get(
+                "wallet_transaction", ""
             )
+            keystore_raw = request.POST.get(
+                "wallet_keystore", ""
+            )
+
+            if len(transaction_raw.encode("utf-8")) > MAX_TRANSACTION_SIZE:
+                raise ValueError("Tranzaksiýanyň ölçegi rugsat edilenden uly.")
+
+            if len(keystore_raw.encode("utf-8")) > MAX_KEYSTORE_SIZE:
+                raise ValueError("Keystore ölçegi rugsat edilenden uly.")
+
+            transaction_data = json.loads(transaction_raw)
+            keystore = json.loads(keystore_raw)
 
             wallet_address = request.POST.get(
                 "wallet_address", ""
@@ -309,46 +142,42 @@ def wallet_view(request):
             )
 
             if not isinstance(transaction_data, dict):
-                raise ValueError(
-                    "Nädogry tranzaksiýa maglumatlary."
-                )
+                raise ValueError("Tranzaksiýa maglumatlary nädogry.")
 
             if transaction_data.get("type") != "register_account":
-                raise ValueError(
-                    "Tranzaksiýanyň görnüşi nädogry."
-                )
+                raise ValueError("Tranzaksiýanyň görnüşi nädogry.")
 
             if not re.fullmatch(
                 r"[0-9a-f]{64}",
                 wallet_public_key,
             ):
-                raise ValueError(
-                    "Açyk açaryň formaty nädogry."
-                )
+                raise ValueError("Public Key formaty nädogry.")
 
             if not verify_transaction(transaction_data):
-                raise ValueError(
-                    "Tranzaksiýanyň goly nädogry."
-                )
+                raise ValueError("Tranzaksiýanyň goly nädogry.")
 
             expected_address = address_from_public_key(
                 bytes.fromhex(wallet_public_key)
             )
 
             if transaction_data.get("address") != expected_address:
-                raise ValueError(
-                    "Tranzaksiýa salgysy gabat gelenok."
-                )
+                raise ValueError("Tranzaksiýa salgysy gabat gelenok.")
 
             if transaction_data.get("public_key") != wallet_public_key:
-                raise ValueError(
-                    "Açyk açar gabat gelenok."
-                )
+                raise ValueError("Public Key gabat gelenok.")
 
             if wallet_address != expected_address:
-                raise ValueError(
-                    "Gapjyk salgysy nädogry."
-                )
+                raise ValueError("Wallet Address nädogry.")
+
+            # Keystore-yň Address we Public Key bilen gabat gelmegini barlamak.
+            candidate_wallet = Wallet(
+                user=request.user,
+                address=expected_address,
+                public_key=wallet_public_key,
+            )
+
+            if not _validate_keystore(keystore, candidate_wallet):
+                raise ValueError("Keystore maglumatlary nädogry.")
 
         except (
             ValueError,
@@ -357,13 +186,12 @@ def wallet_view(request):
         ):
             messages.error(
                 request,
-                "Gapjyk maglumatlaryny ýa-da goluny "
-                "barlap bolmady.",
+                "Gapjyk maglumatlaryny, Keystore ýa-da "
+                "tranzaksiýanyň goluny barlap bolmady.",
             )
             return redirect("wallet")
 
-        
-        # Bar bolan gapjygyň hasaba alyş ýagdaýyny barlamak.
+        # 2. Bar bolan gapjygyň ýagdaýyny barlamak.
         existing_wallet = Wallet.objects.filter(
             user=request.user
         ).first()
@@ -406,6 +234,7 @@ def wallet_view(request):
                 )
                 return redirect("wallet")
 
+        # 3. Wallet we Encrypted Keystore maglumatlaryny saklamak.
         try:
             with transaction.atomic():
                 wallet = Wallet.objects.select_for_update().filter(
@@ -417,46 +246,48 @@ def wallet_view(request):
                         wallet.address
                         and wallet.address != expected_address
                     ):
-                        messages.error(
-                            request,
-                            "Bu ulanyja eýýäm başga gapjyk birikdirilen.",
+                        raise ValueError(
+                            "Bu ulanyja eýýäm başga gapjyk birikdirilen."
                         )
-                        return redirect("wallet")
 
                     if (
                         wallet.public_key
                         and wallet.public_key != wallet_public_key
                     ):
-                        messages.error(
-                            request,
-                            "Gapjygyň açyk açary gabat gelenok.",
+                        raise ValueError(
+                            "Gapjygyň Public Key açary gabat gelenok."
                         )
-                        return redirect("wallet")
 
                     if (
-                        wallet.registration_status
-                        == Wallet.RegistrationStatus.REGISTERED
+                        wallet.encrypted_keystore is not None
+                        and wallet.encrypted_keystore != keystore
                     ):
-                        messages.info(
-                            request,
-                            "Bu gapjyk eýýäm TMC torunda hasaba alnan.",
+                        raise ValueError(
+                            "Öň saklanan Keystore-y çalşyrmak bolmaz."
                         )
-                        return redirect("wallet")
 
                     wallet.address = expected_address
                     wallet.public_key = wallet_public_key
-                    wallet.save(
-                        update_fields=[
-                            "address",
-                            "public_key",
-                        ]
-                    )
+
+                    if wallet.encrypted_keystore is None:
+                        wallet.encrypted_keystore = keystore
+                        wallet.keystore_version = 2
+
+                    wallet.save(update_fields=[
+                        "address",
+                        "public_key",
+                        "encrypted_keystore",
+                        "keystore_version",
+                        "keystore_updated_at",
+                    ])
 
                 else:
                     wallet = Wallet.objects.create(
                         user=request.user,
                         address=expected_address,
                         public_key=wallet_public_key,
+                        encrypted_keystore=keystore,
+                        keystore_version=2,
                         registration_status=(
                             Wallet.RegistrationStatus.PENDING
                         ),
@@ -469,6 +300,11 @@ def wallet_view(request):
             )
             return redirect("wallet")
 
+        except ValueError as error:
+            messages.error(request, str(error))
+            return redirect("wallet")
+
+        # 4. Tranzaksiýany Blockchain toruna ibermek.
         try:
             result = register_signed_wallet_on_blockchain(
                 transaction_data
@@ -480,6 +316,7 @@ def wallet_view(request):
                 wallet.registration_status = (
                     Wallet.RegistrationStatus.SUBMITTED
                 )
+
                 messages.success(
                     request,
                     "Hasaba alyş tranzaksiýasy TMC toruna iberildi.",
@@ -488,6 +325,7 @@ def wallet_view(request):
                 wallet.registration_status = (
                     Wallet.RegistrationStatus.FAILED
                 )
+
                 messages.error(
                     request,
                     "Tranzaksiýa TMC tory tarapyndan kabul edilmedi.",
@@ -502,16 +340,20 @@ def wallet_view(request):
             wallet.registration_status = (
                 Wallet.RegistrationStatus.PENDING
             )
-            wallet.save(update_fields=["registration_status"])
+
+            wallet.save(update_fields=[
+                "registration_status",
+            ])
 
             messages.warning(
                 request,
                 "TMC toruna birikmek başartmady. "
-                "Soňra gaýtadan synanyşyň.",
+                "Keystore saklandy. Soňra gaýtadan synanyşyň.",
             )
 
         return redirect("wallet")
 
+    # 5. Wallet sahypasyny görkezmek.
     wallet = Wallet.objects.filter(
         user=request.user
     ).first()

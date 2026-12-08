@@ -110,20 +110,20 @@
         <h2>TMC gapjygy barada</h2>
 
         <p>
-            TMC gapjygy ulanyjy hasaba alnanda awtomatiki döredilýär.
-            Bu sahypada gapjygyňyzyň salgysyny, balansyny we tor ýagdaýyny
-            görüp, onuň ätiýaçlyk nusgasyny alyp bilersiňiz.
+            TMC gapjygy hasabyňyz döredilenden soň aýratyn döredilýär.
+            Gapjyk salgysyny, balansyny we tor ýagdaýyny şu sahypada
+            görüp bilersiňiz.
         </p>
 
         <p>
-            Gapjygyň şahsy açary ulanyjynyň gözegçiliginde saklanýar.
-            Şahsy açar açyk görnüşde serwere iberilmeýär.
+            Gapjygyň Private Key açary diňe siziň gözegçiligiňizde
+            saklanýar. Ol açyk görnüşde serwere iberilmeýär.
         </p>
 
         <p>
             <strong>Üns beriň:</strong>
             Recovery Key we gapjyk parolyňyzy hiç kime bermäň.
-            Olary howpsuz ýerde saklaň.
+            Recovery Key-i howpsuz ýerde saklaň.
         </p>
     </section>
 
@@ -347,14 +347,102 @@
     {% else %}
 
         <section class="section">
-            <h2>Gapjyk tapylmady</h2>
+            <h2>TMC gapjygyny döretmek</h2>
 
             <p>
-                Ulanyjy hasaba alnanda gapjyk awtomatiki döredilmelidir.
-                Eger bu bölüm boş bolsa, hasabyňyzyň gapjyk maglumatlaryny
-                barlamak üçin administrator bilen habarlaşyň.
+                Siziň hasabyňyza entek TMC gapjygy birikdirilmedi.
+                Täze gapjyk döretmek üçin aşakdaky meýdanlary dolduryň.
+            </p>
+
+            <label class="field" for="create-wallet-password">
+                Gapjyk paroly:
+                <input
+                    type="password"
+                    id="create-wallet-password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                >
+            </label>
+
+            <label class="field" for="confirm-wallet-password">
+                Gapjyk parolyny tassyklaň:
+                <input
+                    type="password"
+                    id="confirm-wallet-password"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                >
+            </label>
+
+            <button
+                type="button"
+                id="create-wallet-button"
+            >
+                TMC gapjygyny döretmek
+            </button>
+
+            <p id="create-wallet-status" class="status" aria-live="polite">
+                Gapjyk döretmäge taýýar.
             </p>
         </section>
+
+        <section class="section" id="recovery-confirmation-section" hidden>
+            <h2>Recovery Key</h2>
+
+            <p class="warning">
+                Bu Recovery Key diňe bir gezek görkezilýär.
+                Ony göçürip, howpsuz ýerde saklaň.
+            </p>
+
+            <p id="created-wallet-address" class="address"></p>
+
+            <p id="created-recovery-key" class="address recovery-key"></p>
+
+            <button type="button" id="copy-recovery-key-button">
+                Recovery Key-i göçürmek
+            </button>
+
+            <label class="field" for="confirm-recovery-key">
+                Recovery Key-i gaýtadan giriziň:
+                <input
+                    type="password"
+                    id="confirm-recovery-key"
+                    maxlength="64"
+                    autocomplete="off"
+                >
+            </label>
+
+            <label class="field">
+                <input
+                    type="checkbox"
+                    id="recovery-key-saved"
+                    style="display:inline; width:auto;"
+                >
+                Recovery Key-i howpsuz ýerde sakladym.
+            </label>
+
+            <button
+                type="button"
+                id="confirm-wallet-creation-button"
+                disabled
+            >
+                Tassykla we gapjygy sakla
+            </button>
+        </section>
+
+        <form id="wallet-creation-submit-form" method="post" hidden>
+            {% csrf_token %}
+
+            <input type="hidden" name="wallet_address" id="created-wallet-address-input">
+
+            <input type="hidden" name="wallet_public_key" id="created-wallet-public-key-input">
+
+            <input type="hidden" name="wallet_transaction" id="created-wallet-transaction-input">
+
+            <input type="hidden" name="wallet_keystore" id="created-wallet-keystore-input">
+        </form>
 
     {% endif %}
 
@@ -364,7 +452,7 @@
         value="{% if wallet and wallet.address %}{{ wallet.address }}{% endif %}"
     >
 
-    <script src="{% static 'accounts/js/tmc_wallet.js' %}"></script>
+    <script src="{% static 'accounts/js/tmc_wallet.js' %}" defer></script>
 
     <script>
         const walletPassword =

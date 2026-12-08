@@ -18,9 +18,9 @@
 				85,
 				45
 			],
-			"attempts": 7,
+			"attempts": 10,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-05T06:45:51.9398638Z",
+			"last_attempt": "2026-12-08T04:25:54.6733505Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -41,9 +41,9 @@
 				85,
 				45
 			],
-			"attempts": 9,
+			"attempts": 12,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-05T06:45:51.9398372Z",
+			"last_attempt": "2026-12-08T04:25:54.6732768Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -64,9 +64,9 @@
 				85,
 				45
 			],
-			"attempts": 12,
+			"attempts": 14,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-05T06:45:51.9398424Z",
+			"last_attempt": "2026-12-08T04:25:54.6732427Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -82,11 +82,13 @@
 				"port": 26656
 			},
 			"buckets": [
-				89
+				89,
+				32,
+				58
 			],
-			"attempts": 11,
+			"attempts": 27,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-05T07:24:21.9405647Z",
+			"last_attempt": "2026-12-08T04:27:24.6732691Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		}
