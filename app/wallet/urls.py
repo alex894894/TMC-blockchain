@@ -16,4 +16,5 @@ urlpatterns = [
         views.wallet_keystore,
         name="wallet_keystore"
     ),
+    path("api/transfer/", views.wallet_transfer, name="wallet_transfer"),
 ]

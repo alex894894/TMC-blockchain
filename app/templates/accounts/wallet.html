@@ -184,6 +184,52 @@
             </p>
         </section>
 
+        <!-- TMC geçirmek -->
+        <section class="section" id="wallet-transfer-section" data-wallet-nonce="{{ wallet_nonce|default_if_none:'' }}">
+            <h2>TMC ibermek</h2>
+
+            <p class="muted">
+                Başga ulanyjynyň TMC gapjygyna pul iberiň.
+            </p>
+
+            <label for="transfer-recipient">
+                Alyjynyň gapjyk salgysy
+            </label>
+
+            <input
+                type="text"
+                id="transfer-recipient"
+                placeholder="tmc_..."
+                autocomplete="off"
+            >
+
+            <label for="transfer-amount">
+                Möçber (TMC)
+            </label>
+
+            <input
+                type="number"
+                id="transfer-amount"
+                min="0.01"
+                step="0.01"
+                placeholder="Meselem: 10.50"
+            >
+
+            <button
+                type="button"
+                id="transfer-submit-button"
+                disabled
+            >
+                TMC ibermek
+            </button>
+
+            <p
+                id="transfer-status"
+                class="status"
+                aria-live="polite"
+            ></p>
+        </section>
+
         <!-- Hasaba alyş ýagdaýy -->
         <section class="section">
             <h2>Blokçeýndäki hasaba alyş ýagdaýy</h2>
@@ -494,6 +540,22 @@
 
         function setActiveWallet(wallet) {
             activeWallet = wallet;
+            const transferButton = document.getElementById(
+                "transfer-submit-button"
+            );
+
+            const transferSection = document.getElementById(
+                "wallet-transfer-section"
+            );
+
+            if (transferButton && transferSection) {
+                const currentNonce = Number(
+                    transferSection.dataset.walletNonce
+                );
+
+                transferButton.disabled = !Number.isSafeInteger(currentNonce)
+                    || currentNonce < 0;
+            }
 
             if (exportButton) {
                 exportButton.disabled = false;
@@ -697,6 +759,123 @@
                     }
                 }
             );
+        }
+        // TMC transfer
+        const transferButton = document.getElementById(
+            "transfer-submit-button"
+        );
+
+        if (transferButton) {
+            transferButton.addEventListener("click", async function() {
+                if (!activeWallet) {
+                    setWalletStatus("Ilki gapjygy açyň.", true);
+                    return;
+                }
+
+                const section = document.getElementById(
+                    "wallet-transfer-section"
+                );
+
+                const recipientInput = document.getElementById(
+                    "transfer-recipient"
+                );
+
+                const amountInput = document.getElementById(
+                    "transfer-amount"
+                );
+
+                const status = document.getElementById(
+                    "transfer-status"
+                );
+
+                const recipient = recipientInput.value.trim().toLowerCase();
+                const amountText = amountInput.value.trim();
+
+                if (!/^tmc_[0-9a-f]{40}$/.test(recipient)) {
+                    status.textContent = "Alyjynyň gapjyk salgysy nädogry.";
+                    return;
+                }
+
+                if (recipient === activeWallet.address.toLowerCase()) {
+                    status.textContent = "Öz gapjygyňyza pul iberip bilmersiňiz.";
+                    return;
+                }
+
+                if (!/^\d+(\.\d{1,2})?$/.test(amountText)) {
+                    status.textContent = "TMC möçberini dogry giriziň.";
+                    return;
+                }
+
+                const parts = amountText.split(".");
+                const amountMinor =
+                    Number(parts[0]) * 100 +
+                    Number((parts[1] || "").padEnd(2, "0"));
+
+                if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+                    status.textContent = "TMC möçberi nädogry.";
+                    return;
+                }
+
+                const currentNonce = Number(
+                    section.dataset.walletNonce
+                );
+
+                if (!Number.isSafeInteger(currentNonce) || currentNonce < 0) {
+                    status.textContent = "Nonce maglumatlary elýeterli däl.";
+                    return;
+                }
+
+                transferButton.disabled = true;
+                status.textContent = "Tranzaksiýa gol çekilýär...";
+
+                try {
+                    const transaction = await signWalletTransfer(
+                        activeWallet,
+                        recipient,
+                        amountMinor,
+                        currentNonce + 1
+                    );
+
+                    const csrfInput = document.querySelector(
+                        'input[name="csrfmiddlewaretoken"]'
+                    );
+
+                    if (!csrfInput) {
+                        throw new Error("CSRF token tapylmady.");
+                    }
+
+                    status.textContent = "Tranzaksiýa tora iberilýär...";
+
+                    const response = await fetch("/wallet/api/transfer/", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfInput.value
+                        },
+                        body: JSON.stringify({
+                            transaction: transaction
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.error || "Tranzaksiýany ibermek başartmady."
+                        );
+                    }
+
+                    status.textContent =
+                        "Tranzaksiýa tora iberildi. Blokda tassyklanylmagyna garaşylýar. Hash: "
+                        + result.tx_hash;
+
+                } catch (error) {
+                    console.error(error);
+                    status.textContent = "Ýalňyşlyk: " + error.message;
+                } finally {
+                    transferButton.disabled = false;
+                }
+            });
         }
     </script>
 

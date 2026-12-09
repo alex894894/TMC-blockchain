@@ -3,7 +3,7 @@ import base64
 import json
 import urllib.request
 
-RECIPIENT = "tmc_23ddfdfe21c8dc1495e376cf3401f505d2fedaa8"
+RECIPIENT = "tmc_ea06e34038c8582ece179a3a49c60c3f6ee37e55"
 
 VALIDATORS = {
     "Validator 1": 26657,

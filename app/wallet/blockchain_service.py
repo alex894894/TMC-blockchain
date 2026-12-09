@@ -64,6 +64,35 @@ def register_signed_wallet_on_blockchain(transaction):
 
     return _client.broadcast_transaction(transaction)
 
+def submit_signed_transfer(wallet, transaction):
+    """
+    Brauzerde gol çekilen TMC transferini barlamak
+    we CometBFT toruna ibermek.
+    """
+
+    if not isinstance(transaction, dict):
+        raise ValueError("Tranzaksiýa maglumatlary nädogry.")
+
+    if transaction.get("type") != "transfer":
+        raise ValueError("Tranzaksiýanyň görnüşi nädogry.")
+
+    if not verify_transaction(transaction):
+        raise ValueError("Tranzaksiýanyň goly nädogry.")
+
+    if transaction.get("sender") != wallet.address:
+        raise ValueError("Iberijiniň salgysy gapjyga degişli däl.")
+
+    if transaction.get("public_key", "").lower() != wallet.public_key.lower():
+        raise ValueError("Public Key gapjyk maglumatlaryna gabat gelenok.")
+
+    result = _client.broadcast_transaction(transaction)
+
+    if result.get("code") != 0:
+        raise ValueError(
+            result.get("log") or "Tranzaksiýany tora ibermek başartmady."
+        )
+
+    return result
 
 def sync_wallet_registration(wallet):
     """
@@ -129,3 +158,52 @@ def sync_wallet_registration(wallet):
     # 6. Tranzaksiýa üstünlikli, emma hasap entek görünmeýär.
     # Indiki barlagda hasaby täzeden gözläris.
     return None
+
+def submit_signed_transfer(wallet, transaction):
+    """
+    Brauzerde gol çekilen TMC transferini barlap, tora ibermek.
+    Private Key serwere geçirilmeýär.
+    """
+
+    if not isinstance(transaction, dict):
+        raise ValueError("Tranzaksiýa maglumatlary nädogry.")
+
+    if transaction.get("type") != "transfer":
+        raise ValueError("Tranzaksiýanyň görnüşi nädogry.")
+
+    if not verify_transaction(transaction):
+        raise ValueError("Tranzaksiýanyň goly nädogry.")
+
+    if transaction.get("sender") != wallet.address:
+        raise ValueError("Iberijiniň salgysy gapjyga gabat gelenok.")
+
+    if transaction.get("public_key", "").lower() != wallet.public_key.lower():
+        raise ValueError("Public Key gapjyk maglumatlaryna gabat gelenok.")
+
+    sender_account = get_wallet_account(wallet.address)
+
+    if sender_account is None:
+        raise ValueError("Iberijiniň blokçeýn hasaby tapylmady.")
+
+    recipient_account = get_wallet_account(
+        transaction.get("recipient")
+    )
+
+    if recipient_account is None:
+        raise ValueError("Alyjynyň TMC gapjygy tapylmady.")
+
+    expected_nonce = sender_account["nonce"] + 1
+
+    if transaction.get("nonce") != expected_nonce:
+        raise ValueError(
+            f"Nonce nädogry. Garaşylýan baha: {expected_nonce}"
+        )
+
+    result = _client.broadcast_transaction(transaction)
+
+    if result.get("code") != 0:
+        raise ValueError(
+            result.get("log") or "Tranzaksiýany tora ibermek başartmady."
+        )
+
+    return result

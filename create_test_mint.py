@@ -15,14 +15,13 @@ from tmc_transaction import (
 KEY_PATH = Path(r"C:\Users\222206\TMC-issuer\issuer_private.pem")
 PUBLIC_KEY_PATH = Path(r"C:\Users\222206\TMC-issuer\issuer_public_key.txt")
 
-# Synag üçin öň hasaba alnan alyjy
-RECIPIENT = "tmc_23ddfdfe21c8dc1495e376cf3401f505d2fedaa8"
+RECIPIENT = "tmc_ea06e34038c8582ece179a3a49c60c3f6ee37e55"
 
-# 1 TMC = 100 minimal birlik
-AMOUNT_MINOR = 100
+# 10 TMC = 1000 minimal birlik
+AMOUNT_MINOR = 1000
 
-# Häzirki issuer_nonce = 0
-NONCE = 1
+# Häzirki issuer_nonce = 1, indiki nonce = 2
+NONCE = 2
 
 
 def main():
@@ -64,7 +63,7 @@ def main():
 
     print("\nMint tranzaksiýasy döredildi.")
     print("Alyjy:", RECIPIENT)
-    print("Möçber: 1 TMC")
+    print("Möçber: 10 TMC")
     print("Nonce:", NONCE)
     print("Transaction ID:", transaction_id(tx))
     print("Public key:", public_key.hex())

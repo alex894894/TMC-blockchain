@@ -3,27 +3,6 @@
 	"addrs": [
 		{
 			"addr": {
-				"id": "e211567edbfeeb1294551b973aa8f886e0ce15fb",
-				"ip": "172.18.0.6",
-				"port": 26656
-			},
-			"src": {
-				"id": "1bfc5d63fec482fe1990a02fa11ce86fd0834030",
-				"ip": "0.0.0.0",
-				"port": 26656
-			},
-			"buckets": [
-				104,
-				117
-			],
-			"attempts": 11,
-			"bucket_type": 1,
-			"last_attempt": "2026-12-08T04:25:54.7268639Z",
-			"last_success": "0001-01-01T00:00:00Z",
-			"last_ban_time": "0001-01-01T00:00:00Z"
-		},
-		{
-			"addr": {
 				"id": "1bfc5d63fec482fe1990a02fa11ce86fd0834030",
 				"ip": "172.18.0.7",
 				"port": 26656
@@ -39,9 +18,9 @@
 				122,
 				118
 			],
-			"attempts": 15,
+			"attempts": 16,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-08T04:25:54.7269518Z",
+			"last_attempt": "2026-12-09T11:58:22.4216347Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -62,9 +41,9 @@
 				122,
 				74
 			],
-			"attempts": 12,
+			"attempts": 13,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-08T04:25:54.7268534Z",
+			"last_attempt": "2026-12-09T11:58:22.4217156Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -85,9 +64,31 @@
 				122,
 				118
 			],
-			"attempts": 13,
+			"attempts": 14,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-08T04:25:54.7268747Z",
+			"last_attempt": "2026-12-09T11:58:22.4216138Z",
+			"last_success": "0001-01-01T00:00:00Z",
+			"last_ban_time": "0001-01-01T00:00:00Z"
+		},
+		{
+			"addr": {
+				"id": "e211567edbfeeb1294551b973aa8f886e0ce15fb",
+				"ip": "172.18.0.6",
+				"port": 26656
+			},
+			"src": {
+				"id": "1bfc5d63fec482fe1990a02fa11ce86fd0834030",
+				"ip": "0.0.0.0",
+				"port": 26656
+			},
+			"buckets": [
+				104,
+				117,
+				248
+			],
+			"attempts": 12,
+			"bucket_type": 1,
+			"last_attempt": "2026-12-09T11:58:22.4226232Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		}

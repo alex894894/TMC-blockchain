@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.views.decorators.http import require_http_methods
+from .blockchain_service import submit_signed_transfer
+
 
 from .models import Wallet
 from .blockchain_service import (
@@ -276,3 +278,66 @@ def wallet_keystore(request):
         "message": "Şifrlenen gapjyk bukjasy üstünlikli saklandy.",
         "version": wallet.keystore_version,
     }, status=201)
+
+
+@login_required
+@require_http_methods(["POST"])
+def wallet_transfer(request):
+    wallet = get_object_or_404(Wallet, user=request.user)
+
+    if wallet.registration_status != Wallet.RegistrationStatus.REGISTERED:
+        return JsonResponse(
+            {"error": "Gapjyk blokçeýnde hasaba alynmadyk."},
+            status=400,
+        )
+
+    if not wallet.address or not wallet.public_key:
+        return JsonResponse(
+            {"error": "Gapjyk maglumatlary doly däl."},
+            status=400,
+        )
+
+    if len(request.body) > 16 * 1024:
+        return JsonResponse(
+            {"error": "Tranzaksiýanyň ölçegi rugsat edilenden uly."},
+            status=413,
+        )
+
+    if request.content_type != "application/json":
+        return JsonResponse(
+            {"error": "JSON formatyndaky maglumat talap edilýär."},
+            status=415,
+        )
+
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse(
+            {"error": "JSON maglumatlary nädogry."},
+            status=400,
+        )
+
+    if not isinstance(data, dict) or set(data.keys()) != {"transaction"}:
+        return JsonResponse(
+            {"error": "Talap maglumatlarynyň gurluşy nädogry."},
+            status=400,
+        )
+
+    try:
+        result = submit_signed_transfer(
+            wallet,
+            data["transaction"],
+        )
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    except TMCClientError:
+        return JsonResponse(
+            {"error": "TMC blokçeýn ulgamy bilen baglanyşyk ýok."},
+            status=503,
+        )
+
+    return JsonResponse({
+        "message": "Tranzaksiýa tora iberildi.",
+        "tx_hash": result["hash"],
+        "code": result["code"],
+    }, status=200)

@@ -11,6 +11,10 @@ const TMC_REGISTER_DOMAIN = new TextEncoder().encode(
     "TMC-REGISTER-V1\u0000"
 );
 
+const TMC_TRANSACTION_DOMAIN = new TextEncoder().encode(
+    "TMC-TRANSACTION-V1\u0000"
+);
+
 const TMC_PBKDF2_ITERATIONS = 600000;
 const TMC_WALLET_FORMAT = "TMC-WALLET-VAULT";
 const TMC_BACKUP_FORMAT = "TMC-WALLET-BACKUP";
@@ -128,6 +132,86 @@ function registrationSigningBytes(transaction) {
 
     return result;
 }
+
+function transferSigningBytes(transaction) {
+    const fields = {
+        type: transaction.type,
+        sender: transaction.sender,
+        recipient: transaction.recipient,
+        amount_minor: transaction.amount_minor,
+        nonce: transaction.nonce,
+        public_key: transaction.public_key
+    };
+
+    const json = new TextEncoder().encode(
+        canonicalJSON(fields)
+    );
+
+    const result = new Uint8Array(
+        TMC_TRANSACTION_DOMAIN.length + json.length
+    );
+
+    result.set(TMC_TRANSACTION_DOMAIN);
+    result.set(json, TMC_TRANSACTION_DOMAIN.length);
+
+    return result;
+}
+
+
+async function signWalletTransfer(
+    wallet,
+    recipient,
+    amountMinor,
+    nonce
+) {
+    if (!wallet || !wallet.privateKey) {
+        throw new Error("Wallet is not unlocked.");
+    }
+
+    if (
+        typeof recipient !== "string" ||
+        !/^tmc_[0-9a-f]{40}$/i.test(recipient)
+    ) {
+        throw new Error("Invalid recipient address.");
+    }
+
+    if (
+        !Number.isSafeInteger(amountMinor) ||
+        amountMinor <= 0
+    ) {
+        throw new Error("Invalid transfer amount.");
+    }
+
+    if (
+        !Number.isSafeInteger(nonce) ||
+        nonce <= 0
+    ) {
+        throw new Error("Invalid transaction nonce.");
+    }
+
+    const fields = {
+        type: "transfer",
+        sender: wallet.address,
+        recipient: recipient.trim(),
+        amount_minor: amountMinor,
+        nonce: nonce,
+        public_key: wallet.public_key
+    };
+
+    const signature = await crypto.subtle.sign(
+        { name: "Ed25519" },
+        wallet.privateKey,
+        transferSigningBytes(fields)
+    );
+
+    return {
+        ...fields,
+        signature: toHex(new Uint8Array(signature))
+    };
+}
+
+
+
 
 function walletAAD(purpose, address) {
     return new TextEncoder().encode(
@@ -600,6 +684,59 @@ async function getEncryptedWallet(address) {
     });
 }
 
+async function getWalletWithServerFallback(address) {
+    // 1. Сначала проверяем локальный IndexedDB.
+    let wallet = await getEncryptedWallet(address);
+
+    if (wallet) {
+        return wallet;
+    }
+
+    // 2. Если локальной копии нет, запрашиваем её у Django.
+    const response = await fetch("/wallet/api/keystore/", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: {
+            "Accept": "application/json"
+        }
+    });
+
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("Server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data.error || "Could not retrieve wallet from server."
+        );
+    }
+
+    const keystore = data.keystore;
+
+    // 3. Проверяем полученный Keystore.
+    validateKeystore(keystore);
+
+    if (keystore.address !== address) {
+        throw new Error("Server wallet address mismatch.");
+    }
+
+    // 4. Сохраняем зашифрованную копию в IndexedDB.
+    const walletRecord = {
+        address: keystore.address,
+        public_key: keystore.public_key,
+        keystore: keystore
+    };
+
+    await saveEncryptedWallet(walletRecord);
+
+    return walletRecord;
+}
+
+
 async function saveEncryptedWallet(wallet) {
     const db = await openTMCWalletDB();
 
@@ -821,7 +958,7 @@ async function confirmAndSaveCreatedWallet(createdWallet) {
 // ============================================================
 
 async function unlockTMCWallet(address, password) {
-    const wallet = await getEncryptedWallet(address);
+    const wallet = await getWalletWithServerFallback(address);
 
     if (!wallet) {
         throw new Error("Wallet not found in this browser.");
@@ -862,7 +999,7 @@ async function unlockTMCWalletWithRecovery(
     address,
     recoveryKey
 ) {
-    const wallet = await getEncryptedWallet(address);
+    const wallet = await getWalletWithServerFallback(address);
 
     if (!wallet) {
         throw new Error("Wallet not found in this browser.");
