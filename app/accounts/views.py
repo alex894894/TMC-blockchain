@@ -28,7 +28,8 @@ from wallet.blockchain_service import (
     sync_wallet_registration,
 )
 from wallet.views import _validate_keystore
-
+from django.contrib.auth.views import LoginView
+from django.urls import reverse
 
 MAX_KEYSTORE_SIZE = 32 * 1024
 MAX_TRANSACTION_SIZE = 8 * 1024
@@ -403,3 +404,12 @@ def wallet_view(request):
             "wallet_balance_display": wallet_balance_display,
         },
     )
+
+
+
+class CustomLoginView(LoginView):
+    def get_default_redirect_url(self):
+        if self.request.user.is_staff:
+            return reverse("administration:dashboard")
+
+        return reverse("dashboard")

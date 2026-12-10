@@ -1,0 +1,82 @@
+
+{% extends "administration/base.html" %}
+
+{% block title %}Walidatorlar | TMC Blockchain{% endblock %}
+
+{% block heading %}Walidatorlaryň ýagdaýy{% endblock %}
+
+{% block content %}
+
+<div class="cards">
+
+    <div class="card">
+        <p>Jemi walidatorlar</p>
+        <h2>{{ total_count }}</h2>
+    </div>
+
+    <div class="card">
+        <p>Işjeň walidatorlar</p>
+        <h2 class="online">{{ online_count }}</h2>
+    </div>
+
+    <div class="card">
+        <p>Işlemeýän walidatorlar</p>
+        <h2>{{ offline_count }}</h2>
+    </div>
+
+    <div class="card">
+        <p>Tor</p>
+        <h2>TMC</h2>
+    </div>
+
+</div>
+
+<div class="panel">
+    <h2>Walidatorlaryň sanawy</h2>
+
+    {% for validator in validators %}
+
+        <div class="network-row">
+            <div>
+                <strong>{{ validator.name }}</strong>
+                <p class="muted">
+                    Node ID: {{ validator.node_id|default:"Elýeterli däl" }}
+                </p>
+                <p class="muted">
+                    Moniker: {{ validator.moniker|default:"Elýeterli däl" }}
+                </p>
+                <p class="muted">
+                    Network: {{ validator.network|default:"Elýeterli däl" }}
+                </p>
+                <p class="muted">
+                    Block height: {{ validator.height|default:"—" }}
+                </p>
+                <p class="muted">
+                    Sinhronizasiýa:
+                    {% if validator.catching_up == None %}
+                        Näbelli
+                    {% elif validator.catching_up %}
+                        Dowam edýär
+                    {% else %}
+                        Tamamlandy
+                    {% endif %}
+                </p>
+
+                {% if validator.error %}
+                    <p class="status">{{ validator.error }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                {% if validator.online %}
+                    <span class="online">ONLINE</span>
+                {% else %}
+                    <span class="status">OFFLINE</span>
+                {% endif %}
+            </div>
+        </div>
+
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,45 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TMC Blockchain{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'administration/css/admin.css' %}">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">TMC <span>BLOCKCHAIN</span></div>
+
+        <nav class="menu">
+            <a href="{% url 'administration:dashboard' %}">Baş sahypa</a>
+            <a href="{% url 'administration:validators' %}">Walidatorlar</a>
+            <a href="{% url 'administration:blocks' %}">Bloklar</a>
+            <a href="{% url 'administration:transactions' %}">Tranzaksiýalar</a>
+            <a href="{% url 'administration:accounts' %}">Hasaplar</a>
+            <a href="{% url 'administration:network' %}">Tor</a>
+            <a href="{% url 'administration:token' %}">Token dolandyryşy</a>
+            <a href="{% url 'administration:logs' %}">Ulgam žurnaly</a>
+            <a href="{% url 'administration:settings' %}">Sazlamalar</a>
+        </nav>
+    </aside>
+
+    <main>
+        <header>
+            <div>
+                <h1>{% block heading %}Tor dolandyryş paneli{% endblock %}</h1>
+                <p class="muted">TMC Blockchain ulgamynyň dolandyrylyşy</p>
+            </div>
+
+            <div class="admin-user">
+                Administrator: {{ request.user.username }}
+            </div>
+        </header>
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+</body>
+</html>

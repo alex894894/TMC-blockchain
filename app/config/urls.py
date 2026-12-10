@@ -6,4 +6,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("wallet/", include("wallet.urls")),
+    path("api/v1/", include("wallet.api_urls")),
+    path("administration/", include("administration.urls")),
 ]
