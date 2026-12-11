@@ -11,22 +11,28 @@
 
     <div class="card">
         <p>Tor ýagdaýy</p>
-        <h2 class="status">Barlanýar</h2>
+        {% if online_count == total_validators %}
+            <h2 class="online">Işjeň</h2>
+        {% elif online_count > 0 %}
+            <h2 class="status">Doly däl</h2>
+        {% else %}
+            <h2 class="status">Elýeterli däl</h2>
+        {% endif %}
     </div>
 
     <div class="card">
         <p>Bloklaryň beýikligi</p>
-        <h2>—</h2>
+        <h2>{{ network_height|default:"—" }}</h2>
     </div>
 
     <div class="card">
-        <p>Walidatorlar</p>
-        <h2>4</h2>
+        <p>Işjeň walidatorlar</p>
+        <h2 class="online">{{ online_count }} / {{ total_validators }}</h2>
     </div>
 
     <div class="card">
-        <p>Tokenleriň umumy möçberi</p>
-        <h2>— TMC</h2>
+        <p>Işlemeýän walidatorlar</p>
+        <h2 class="status">{{ offline_count }}</h2>
     </div>
 
 </div>
@@ -34,13 +40,23 @@
 <div class="panel">
     <h2>Walidatorlaryň ýagdaýy</h2>
 
-    {% for number in "1234" %}
+    {% for validator in validators %}
         <div class="network-row">
-            <span>Validator {{ number }}</span>
-            <span class="status">Barlanýar...</span>
+            <div>
+                <strong>{{ validator.name }}</strong>
+                <p class="muted">
+                    Block height: {{ validator.height|default:"—" }}
+                </p>
+            </div>
+
+            {% if validator.online %}
+                <span class="online">ONLINE</span>
+            {% else %}
+                <span class="status">OFFLINE</span>
+            {% endif %}
         </div>
     {% endfor %}
-
 </div>
+
 
 {% endblock %}

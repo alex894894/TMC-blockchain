@@ -145,3 +145,131 @@ h1 {
         grid-template-columns: 1fr;
     }
 }
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 13px;
+}
+
+.data-table th,
+.data-table td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #263244;
+}
+
+.data-table th {
+    color: #9ca3af;
+    font-weight: 600;
+}
+
+.data-table td {
+    color: #e5e7eb;
+}
+
+.data-table tr:hover {
+    background: #1e293b;
+}
+
+.hash-cell {
+    max-width: 180px;
+    overflow-wrap: anywhere;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    margin-top: 25px;
+}
+
+.pagination a,
+.panel a {
+    color: #38bdf8;
+    text-decoration: none;
+}
+
+.pagination a:hover,
+.panel a:hover {
+    text-decoration: underline;
+}
+
+.tx-data {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+
+.transaction-details {
+    padding: 18px;
+    background: rgba(15, 23, 42, 0.45);
+    border-radius: 10px;
+}
+
+.transaction-details h3 {
+    margin: 0 0 18px;
+    font-size: 16px;
+    color: #e2e8f0;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.detail-item span,
+.signature-details span {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.detail-item strong {
+    color: #e2e8f0;
+    font-size: 13px;
+}
+
+.detail-item code,
+.signature-details code {
+    color: #38bdf8;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.transaction-result {
+    margin-top: 20px;
+    padding: 12px;
+    border-left: 3px solid #22c55e;
+    background: rgba(34, 197, 94, 0.07);
+}
+
+.transaction-result p {
+    margin-bottom: 0;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.signature-details {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+@media (max-width: 700px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}

@@ -5,7 +5,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from tmc_transaction import encode_transaction
+from tmc_transaction import (
+    encode_transaction,
+    decode_transaction,
+)
 
 
 class TMCClientError(Exception):
@@ -53,6 +56,95 @@ class TMCRPCClient:
 
     def get_status(self):
         return self._request("status")
+    
+
+    def get_blockchain(self, min_height, max_height):
+        """
+        CometBFT bloklarynyň sanawyny almak.
+        """
+
+        if (
+            not isinstance(min_height, int)
+            or not isinstance(max_height, int)
+            or min_height < 1
+            or max_height < min_height
+        ):
+            raise ValueError("Blok beýikligi nädogry.")
+
+        return self._request(
+            "blockchain",
+            {
+                "minHeight": str(min_height),
+                "maxHeight": str(max_height),
+            },
+        )
+
+    def get_block(self, height):
+        """Aýratyn bloky almak."""
+
+        if type(height) is not int or height < 1:
+            raise ValueError("Blok beýikligi nädogry.")
+
+        return self._request(
+            "block",
+            {"height": str(height)},
+        )
+
+    def get_block_results(self, height):
+        """Blokdaky tranzaksiýalaryň ýerine ýetiriliş netijelerini almak."""
+
+        if type(height) is not int or height < 1:
+            raise ValueError("Blok beýikligi nädogry.")
+
+        return self._request(
+            "block_results",
+            {"height": str(height)},
+        )
+
+    def get_block_transactions(self, height):
+        """Blokdaky tranzaksiýalary dekodirlemek."""
+
+        result = self.get_block(height)
+        block = result.get("block", {})
+        block_data = block.get("data", {})
+        raw_transactions = block_data.get("txs") or []
+
+        transactions = []
+
+        for index, raw_tx in enumerate(raw_transactions):
+            try:
+                raw_bytes = base64.b64decode(
+                    raw_tx,
+                    validate=True,
+                )
+
+                tx_hash = hashlib.sha256(
+                    raw_bytes
+                ).hexdigest().upper()
+
+                try:
+                    decoded_tx = decode_transaction(raw_bytes)
+                    decode_error = None
+                except (ValueError, TypeError) as exc:
+                    decoded_tx = None
+                    decode_error = str(exc)
+
+                transactions.append({
+                    "index": index,
+                    "hash": tx_hash,
+                    "transaction": decoded_tx,
+                    "decode_error": decode_error,
+                })
+
+            except (ValueError, TypeError) as exc:
+                transactions.append({
+                    "index": index,
+                    "hash": None,
+                    "transaction": None,
+                    "decode_error": f"Tranzaksiýany okap bolmady: {exc}",
+                })
+
+        return transactions
 
     def get_account(self, address):
         if not isinstance(address, str) or not address.strip():

@@ -28,3 +28,4 @@ def create_wallet(user):
     )
 
     return wallet, private_key_hex
+

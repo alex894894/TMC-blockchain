@@ -1,0 +1,75 @@
+{% extends "administration/base.html" %}
+
+{% block title %}Bloklar | TMC Blockchain{% endblock %}
+{% block heading %}Bloklaryň sanawy{% endblock %}
+
+{% block content %}
+
+<div class="cards">
+    <div class="card">
+        <p>Blockchain-däki bloklaryň sany</p>
+        <h2>{{ total_blocks }}</h2>
+    </div>
+    <div class="card">
+        <p>Häzirki sahypa</p>
+        <h2>{{ page }} / {{ total_pages }}</h2>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Bloklaryň taryhy</h2>
+
+    {% if error %}
+        <p class="status">Ýalňyşlyk: {{ error }}</p>
+
+    {% elif blocks %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Height</th>
+                    <th>Block Hash</th>
+                    <th>Timestamp</th>
+                    <th>Transactions</th>
+                    <th>Chain ID</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for block in blocks %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'administration:block_detail' block.height %}">
+                                #{{ block.height }}
+                            </a>
+                        </td>
+
+                        <td class="hash-cell">
+                            {{ block.hash }}
+                        </td>
+
+                        <td>{{ block.time }}</td>
+                        <td>{{ block.num_txs }}</td>
+                        <td>{{ block.chain_id }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            {% if page > 1 %}
+                <a href="?page={{ page|add:'-1' }}">← Öňki</a>
+            {% endif %}
+
+            <span>{{ page }} / {{ total_pages }}</span>
+
+            {% if page < total_pages %}
+                <a href="?page={{ page|add:'1' }}">Indiki →</a>
+            {% endif %}
+        </div>
+
+    {% else %}
+        <p class="muted">Blok maglumatlary tapylmady.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

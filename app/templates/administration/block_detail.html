@@ -1,0 +1,190 @@
+{% extends "administration/base.html" %}
+
+{% block title %}Blok #{{ block_data.height }} | TMC Blockchain{% endblock %}
+{% block heading %}Blok #{{ block_data.height }}{% endblock %}
+
+{% block content %}
+
+{% if error %}
+    <div class="panel">
+        <p class="status">Ýalňyşlyk: {{ error }}</p>
+    </div>
+    
+{% elif block_data %}
+
+    
+    <div class="panel">
+        <h2>Blok barada maglumat</h2>
+
+        <table class="data-table">
+            <tr>
+                <th>Block Height</th>
+                <td>{{ block_data.height }}</td>
+            </tr>
+            <tr>
+                <th>Block Hash</th>
+                <td class="hash-cell">{{ block_data.hash}}</td>
+            </tr>
+            <tr>
+                <th>Timestamp</th>
+                <td>{{ block_data.time }}</td>
+            </tr>
+            <tr>
+                <th>Chain ID</th>
+                <td>{{ block_data.chain_id }}</td>
+            </tr>
+            <tr>
+                <th>Proposer Address</th>
+                <td class="hash-cell">{{ block_data.proposer }}</td>
+            </tr>
+            <tr>
+                <th>Transactions</th>
+                <td>{{ block_data.num_txs }}</td>
+            </tr>
+            <tr>
+                <th>App Hash</th>
+                <td class="hash-cell">{{ block_data.app_hash }}</td>
+            </tr>
+            <tr>
+                <th>Previous Block Hash</th>
+                <td class="hash-cell">{{ block_data.last_block_hash }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="panel">
+        <h2>Blokdaky tranzaksiýalar</h2>
+
+        {% if block_data.transactions %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Transaction Hash</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for tx in block_data.transactions %}
+                        <tr>
+                            <td>{{ tx.index }}</td>
+
+                            <td class="hash-cell">
+                                {{ tx.hash }}
+                            </td>
+
+                            <td>
+                                {% if tx.transaction %}
+                                    {{ tx.transaction.type }}
+                                {% else %}
+                                    Unknown
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if tx.result_code == 0 %}
+                                    <span class="online">SUCCESS</span>
+                                {% elif tx.result_code != None %}
+                                    <span class="status">FAILED</span>
+                                {% else %}
+                                    <span class="muted">N/A</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        
+                        {% if tx.transaction %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="transaction-details">
+                                        <h3>Transaction Details</h3>
+
+                                        <div class="detail-grid">
+                                            <div class="detail-item">
+                                                <span>Transaction Type</span>
+                                                <strong>{{ tx.transaction.type|upper }}</strong>
+                                            </div>
+
+                                            <div class="detail-item">
+                                                <span>Nonce</span>
+                                                <strong>{{ tx.transaction.nonce|default:"—" }}</strong>
+                                            </div>
+
+                                            {% if tx.transaction.type == "transfer" %}
+                                                <div class="detail-item">
+                                                    <span>Sender</span>
+                                                    <code>{{ tx.transaction.sender }}</code>
+                                                </div>
+
+                                                <div class="detail-item">
+                                                    <span>Recipient</span>
+                                                    <code>{{ tx.transaction.recipient }}</code>
+                                                </div>
+
+                                                <div class="detail-item">
+                                                    <span>Amount</span>
+                                                    <strong>{{ tx.amount_tmc }} TMC</strong>
+                                                </div>
+
+                                            {% elif tx.transaction.type == "mint" %}
+                                                <div class="detail-item">
+                                                    <span>Recipient</span>
+                                                    <code>{{ tx.transaction.recipient }}</code>
+                                                </div>
+
+                                                <div class="detail-item">
+                                                    <span>Amount</span>
+                                                    <strong>{{ tx.amount_tmc }} TMC</strong>
+                                                </div>
+
+                                            {% elif tx.transaction.type == "register_account" %}
+                                                <div class="detail-item">
+                                                    <span>Wallet Address</span>
+                                                    <code>{{ tx.transaction.address }}</code>
+                                                </div>
+                                            {% endif %}
+
+                                            <div class="detail-item">
+                                                <span>Gas Wanted</span>
+                                                <strong>{{ tx.gas_wanted|default:"—" }}</strong>
+                                            </div>
+
+                                            <div class="detail-item">
+                                                <span>Gas Used</span>
+                                                <strong>{{ tx.gas_used|default:"—" }}</strong>
+                                            </div>
+                                        </div>
+
+                                        <div class="transaction-result">
+                                            <strong>Execution Result:</strong>
+                                            <p>{{ tx.result_log|default:"Netije barada maglumat ýok." }}</p>
+                                        </div>
+
+                                        {% if tx.transaction.signature %}
+                                            <div class="signature-details">
+                                                <span>Digital Signature</span>
+                                                <code>{{ tx.transaction.signature }}</code>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+
+                    {% endfor %}
+                </tbody>
+            </table>
+
+        {% else %}
+            <p class="muted">
+                Bu blokda tranzaksiýa ýok.
+            </p>
+        {% endif %}
+    </div>
+
+{% endif %}
+
+<a href="{% url 'administration:blocks' %}">← Bloklaryň sanawyna dolan</a>
+
+{% endblock %}

@@ -18,9 +18,9 @@
 				85,
 				45
 			],
-			"attempts": 12,
+			"attempts": 13,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-10T11:08:49.7486764Z",
+			"last_attempt": "2026-12-11T02:49:43.9637633Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -41,9 +41,9 @@
 				85,
 				45
 			],
-			"attempts": 14,
+			"attempts": 15,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-10T11:08:49.7485312Z",
+			"last_attempt": "2026-12-11T02:49:43.9637515Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -64,9 +64,9 @@
 				85,
 				45
 			],
-			"attempts": 16,
+			"attempts": 17,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-10T11:08:49.7485347Z",
+			"last_attempt": "2026-12-11T02:49:43.963711Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -87,9 +87,9 @@
 				58,
 				184
 			],
-			"attempts": 55,
+			"attempts": 56,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-10T12:21:19.7487786Z",
+			"last_attempt": "2026-12-11T02:49:43.9637389Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		}
