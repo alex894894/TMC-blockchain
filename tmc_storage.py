@@ -82,6 +82,16 @@ class TMCStorage:
                     """
                 )
             
+            # Hasaplary doňdurmak üçin frozen meýdanyny goşmak.
+            if "frozen" not in columns:
+                connection.execute(
+                    """
+                        ALTER TABLE accounts
+                        ADD COLUMN frozen INTEGER NOT NULL DEFAULT 0
+                        CHECK (frozen IN (0, 1))
+                    """
+                )
+
             # Köne maglumatlar bazasyna issuer_nonce meýdanyny goşmak.
             chain_state_columns = {
                 row["name"]
@@ -158,13 +168,14 @@ class TMCStorage:
         with self.connect() as connection:
             connection.execute(
                 """
-                INSERT INTO accounts (
+                    INSERT INTO accounts (
                     address,
                     balance_minor,
                     nonce,
-                    public_key
+                    public_key,
+                    frozen
                 )
-                VALUES (?, ?, 0, ?)
+                VALUES (?, ?, 0, ?, 0)
                 """,
                 (address, balance_minor, public_key),
             )
@@ -177,7 +188,8 @@ class TMCStorage:
                     address,
                     balance_minor,
                     nonce,
-                    public_key
+                    public_key,
+                    frozen
                 FROM accounts
                 WHERE address = ?
                 """,
@@ -219,7 +231,7 @@ class TMCStorage:
         with self.connect() as connection:
             sender_account = connection.execute(
                 """
-                SELECT balance_minor, nonce
+                SELECT balance_minor, nonce, frozen
                 FROM accounts
                 WHERE address = ?
                 """,
@@ -228,7 +240,7 @@ class TMCStorage:
 
             recipient_account = connection.execute(
                 """
-                SELECT balance_minor
+                SELECT balance_minor, frozen
                 FROM accounts
                 WHERE address = ?
                 """,
@@ -252,6 +264,12 @@ class TMCStorage:
 
             if sender_account["balance_minor"] < amount_minor:
                 raise ValueError("Insufficient balance")
+
+            if sender_account["frozen"]:
+                raise ValueError("Iberijiniň hasaby doňdurylan.")
+
+            if recipient_account["frozen"]:
+                raise ValueError("Alyjynyň hasaby doňdurylan.")
 
             connection.execute(
                 """
@@ -334,7 +352,7 @@ class TMCStorage:
 
                 sender_account = connection.execute(
                     """
-                    SELECT balance_minor, nonce
+                    SELECT balance_minor, nonce, frozen
                     FROM accounts
                     WHERE address = ?
                     """,
@@ -343,7 +361,7 @@ class TMCStorage:
 
                 recipient_account = connection.execute(
                     """
-                    SELECT balance_minor
+                    SELECT balance_minor, frozen
                     FROM accounts
                     WHERE address = ?
                     """,
@@ -374,6 +392,11 @@ class TMCStorage:
                         "Recipient balance would exceed the maximum value"
                     )
 
+                if sender_account["frozen"]:
+                    raise ValueError("Iberijiniň hasaby doňdurylan.")
+
+                if recipient_account["frozen"]:
+                    raise ValueError("Alyjynyň hasaby doňdurylan.")
                 # Iberijiniň balansyny we nonce bahasyny täzelemek.
                 connection.execute(
                     """
@@ -412,7 +435,8 @@ class TMCStorage:
                     address,
                     balance_minor,
                     nonce,
-                    public_key
+                    public_key,
+                    frozen
                 FROM accounts
                 ORDER BY address
             """).fetchall()

@@ -1,4 +1,7 @@
 from tmc_rpc_client import TMCRPCClient, TMCClientError
+import logging
+from pathlib import Path
+from django.conf import settings
 
 VALIDATORS = [
     {
@@ -239,3 +242,232 @@ def get_block_details(height):
         ),
         "transactions": transactions,
     }
+
+
+def get_transactions_page(page=1, page_size=20):
+    """
+    Ähli bloklardan tranzaksiýalary ýygnamak
+    we sahypalar boýunça görkezmek.
+    """
+    client = TMCRPCClient(
+        rpc_url="http://127.0.0.1:26657",
+        timeout=10,
+    )
+
+    status = client.get_status()
+    sync_info = status.get("sync_info", {})
+    latest_height = int(sync_info.get("latest_block_height", 0))
+
+    all_transactions = []
+
+    # Bloklary täzeden köne tarapa barlaýarys.
+    for height in range(latest_height, 0, -1):
+        block_data = get_block_details(height)
+
+        for tx in block_data["transactions"]:
+            transaction = tx.get("transaction") or {}
+
+            amount_minor = transaction.get("amount_minor")
+
+            tx["amount_tmc"] = (
+                f"{amount_minor / 100:.2f}"
+                if amount_minor is not None
+                else None
+            )
+
+            tx["height"] = height
+            tx["time"] = block_data["time"]
+
+            all_transactions.append(tx)
+
+    total_transactions = len(all_transactions)
+
+    total_pages = max(
+        1,
+        (total_transactions + page_size - 1) // page_size
+    )
+
+    page = max(1, min(int(page), total_pages))
+
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    return {
+        "transactions": all_transactions[start:end],
+        "page": page,
+        "total_pages": total_pages,
+        "total_transactions": total_transactions,
+    }
+
+def get_accounts_data():
+    client = TMCRPCClient(
+        rpc_url="http://127.0.0.1:26657",
+        timeout=10,
+    )
+
+    # Получаем состояние непосредственно из ABCI приложения
+    state = client.get_chain_state()
+
+    accounts_data = state.get("accounts", {})
+
+    if not isinstance(accounts_data, dict):
+        raise TMCClientError(
+            "Blockchain ýagdaýynda hasaplaryň maglumatlary nädogry."
+        )
+
+    accounts = []
+    total_balance = 0
+
+    for address, account in accounts_data.items():
+        balance_minor = int(account.get("balance_minor", 0))
+        nonce = int(account.get("nonce", 0))
+
+        total_balance += balance_minor
+
+        accounts.append({
+            "address": address,
+            "balance": f"{balance_minor / 100:.2f}",
+            "balance_minor": balance_minor,
+            "nonce": nonce,
+            "public_key": account.get("public_key", ""),
+        })
+
+    # Сортировка по балансу: от большего к меньшему
+    accounts.sort(
+        key=lambda item: item["balance_minor"],
+        reverse=True,
+    )
+
+    return {
+        "accounts": accounts,
+        "total_accounts": len(accounts),
+        "total_supply": f"{total_balance / 100:.2f}",
+    }
+
+def get_token_data():
+    client = TMCRPCClient(
+        rpc_url="http://127.0.0.1:26657",
+        timeout=10,
+    )
+
+    # Блокчейннің нақты күйін алу
+    state = client.get_chain_state()
+    accounts = state.get("accounts", {})
+
+    if not isinstance(accounts, dict):
+        raise TMCClientError(
+            "Token maglumatlaryny almak mümkin däl."
+        )
+
+    # TMC: 2 decimal places, 100 minor units = 1 TMC
+    decimals = 2
+    unit = 100
+    max_supply_minor = 100_000_000_000
+
+    circulating_minor = sum(
+        int(account.get("balance_minor", 0))
+        for account in accounts.values()
+    )
+
+    remaining_minor = max(
+        0,
+        max_supply_minor - circulating_minor,
+    )
+
+    # Выпущенные токены (mint) из истории блоков
+    transactions_data = get_transactions_page(
+        page=1,
+        page_size=100000,
+    )
+
+    all_transactions = transactions_data.get(
+        "transactions", []
+    )
+
+    mint_transactions = [
+        tx for tx in all_transactions
+        if (tx.get("transaction") or {}).get("type") == "mint"
+    ]
+
+    total_minted_minor = sum(
+        int((tx.get("transaction") or {}).get("amount_minor", 0))
+        for tx in mint_transactions
+    )
+
+    recent_mints = mint_transactions[:10]
+
+    for tx in recent_mints:
+        transaction = tx.get("transaction") or {}
+        tx["amount_tmc"] = (
+            f'{int(transaction.get("amount_minor", 0)) / unit:.2f}'
+        )
+
+    return {
+        "token_name": "TMC",
+        "token_symbol": "TMC",
+        "decimals": decimals,
+        "unit": unit,
+        "max_supply": f"{max_supply_minor / unit:,.2f}",
+        "circulating_supply": f"{circulating_minor / unit:,.2f}",
+        "remaining_supply": f"{remaining_minor / unit:,.2f}",
+        "total_minted": f"{total_minted_minor / unit:,.2f}",
+        "account_count": len(accounts),
+        "mint_transactions": recent_mints,
+        "mint_count": len(mint_transactions),
+        "supply_percentage": round(
+            circulating_minor / max_supply_minor * 100,
+            4,
+        ) if max_supply_minor else 0,
+    }
+
+def get_system_logs():
+    log_file = Path(settings.BASE_DIR) / "logs" / "tmc.log"
+
+    if not log_file.exists():
+        return {
+            "logs": [],
+            "total_logs": 0,
+            "error": "Log faýly tapylmady.",
+        }
+
+    try:
+        with log_file.open("r", encoding="utf-8") as file:
+            lines = file.readlines()[-200:]
+
+        logs = []
+
+        for index, line in enumerate(reversed(lines)):
+            line = line.strip()
+
+            if not line:
+                continue
+
+            parts = line.split(" ", 3)
+
+            if len(parts) >= 4:
+                logs.append({
+                    "id": index + 1,
+                    "timestamp": f"{parts[0]} {parts[1]}",
+                    "level": parts[2].upper(),
+                    "message": parts[3],
+                })
+            else:
+                logs.append({
+                    "id": index + 1,
+                    "timestamp": "—",
+                    "level": "INFO",
+                    "message": line,
+                })
+
+        return {
+            "logs": logs,
+            "total_logs": len(logs),
+            "error": None,
+        }
+
+    except OSError as exc:
+        return {
+            "logs": [],
+            "total_logs": 0,
+            "error": str(exc),
+        }

@@ -1,0 +1,200 @@
+
+{% extends "administration/base.html" %}
+
+{% block content %}
+
+<div class="network-page">
+
+    <div class="page-header">
+        <div>
+            <h1>Tor ulgamynyň ýagdaýy</h1>
+            <p>TMС blockchain torunyň ähli validatorlaryna gözegçilik</p>
+        </div>
+
+        <div class="network-refresh">
+            <span class="refresh-indicator"></span>
+            Hakyky wagt režiminde barlag
+        </div>
+    </div>
+
+    <!-- Network summary -->
+
+    <div class="network-summary">
+
+        <div class="network-summary-card">
+            <div class="summary-label">Jemi validatorlar</div>
+            <div class="summary-value">
+                {{ total_validators }}
+            </div>
+        </div>
+
+        <div class="network-summary-card">
+            <div class="summary-label">Işjeň validatorlar</div>
+            <div class="summary-value success-text">
+                {{ connected_count }}
+            </div>
+        </div>
+
+        <div class="network-summary-card">
+            <div class="summary-label">Elýetersiz validatorlar</div>
+            <div class="summary-value danger-text">
+                {{ offline_count }}
+            </div>
+        </div>
+
+        <div class="network-summary-card">
+            <div class="summary-label">Soňky blok</div>
+            <div class="summary-value">
+                {{ latest_height }}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Network consistency -->
+
+    <div class="network-consistency
+        {% if network_consistent %}
+            consistency-ok
+        {% else %}
+            consistency-warning
+        {% endif %}
+    ">
+
+        <div>
+            <strong>Tor ýagdaýy</strong>
+
+            {% if network_consistent %}
+                <p>Validatorlaryň blok maglumatlary özara gabat gelýär.</p>
+            {% else %}
+                <p>Validatorlaryň arasynda tapawut bar ýa-da ýeterlik maglumat ýok.</p>
+            {% endif %}
+        </div>
+
+        <div class="consistency-status">
+            {% if network_consistent %}
+                SYNCHRONIZED
+            {% else %}
+                CHECK REQUIRED
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Validators -->
+
+    <div class="section-heading">
+        <h2>Validatorlaryň sanawy</h2>
+        <span>{{ total_validators }} node</span>
+    </div>
+
+    <div class="validators-grid">
+
+        {% for validator in validators %}
+
+            <div class="network-validator-card">
+
+                <div class="validator-card-header">
+
+                    <div>
+                        <h3>{{ validator.moniker }}</h3>
+                        <span class="validator-node-name">
+                            {{ validator.name }}
+                        </span>
+                    </div>
+
+                    {% if validator.connected %}
+                        <span class="node-status node-online">
+                            ONLINE
+                        </span>
+                    {% else %}
+                        <span class="node-status node-offline">
+                            OFFLINE
+                        </span>
+                    {% endif %}
+
+                </div>
+
+                <div class="validator-card-body">
+
+                    <div class="network-info-row">
+                        <span>Chain ID</span>
+                        <strong>{{ validator.chain_id }}</strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Node ID</span>
+                        <strong class="network-hash">
+                            {{ validator.node_id }}
+                        </strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>CometBFT version</span>
+                        <strong>{{ validator.node_version }}</strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Block height</span>
+                        <strong>{{ validator.latest_height }}</strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Catching up</span>
+
+                        <strong>
+                            {% if validator.catching_up == True %}
+                                Hawa
+                            {% elif validator.catching_up == False %}
+                                Ýok
+                            {% else %}
+                                —
+                            {% endif %}
+                        </strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Voting power</span>
+                        <strong>{{ validator.voting_power }}</strong>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Validator address</span>
+                        <strong class="network-hash">
+                            {{ validator.validator_address }}
+                        </strong>
+                    </div>
+
+                    <div class="network-hash-section">
+                        <span>Latest block hash</span>
+                        <code>{{ validator.latest_block_hash }}</code>
+                    </div>
+
+                    <div class="network-hash-section">
+                        <span>Latest app hash</span>
+                        <code>{{ validator.latest_app_hash }}</code>
+                    </div>
+
+                    <div class="network-info-row">
+                        <span>Latest block time</span>
+                        <strong>{{ validator.latest_block_time }}</strong>
+                    </div>
+
+                    {% if validator.error %}
+                        <div class="validator-error">
+                            <strong>Connection error</strong>
+                            <p>{{ validator.error }}</p>
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

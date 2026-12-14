@@ -1,0 +1,160 @@
+
+{% extends "administration/base.html" %}
+
+{% block title %}Tranzaksiýalar | TMC Blockchain{% endblock %}
+{% block heading %}Tranzaksiýalar{% endblock %}
+
+{% block content %}
+
+<div class="page-description">
+    <p>Tordaky ähli ýerine ýetirilen tranzaksiýalaryň sanawy.</p>
+</div>
+
+{% if error %}
+    <div class="alert alert-error">
+        {{ error }}
+    </div>
+{% endif %}
+
+<div class="content-panel">
+    <div class="panel-header">
+        <h2>Tranzaksiýalaryň sanawy</h2>
+        <span class="panel-count">
+            Jemi: {{ total_transactions }}
+        </span>
+    </div>
+
+
+    <form method="get" class="transaction-filters">
+        <input
+            type="text"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Hash ýa-da salgy boýunça gözleg..."
+        >
+
+        <select name="type">
+            <option value="">Ähli görnüşler</option>
+            <option value="transfer" {% if selected_type == "transfer" %}selected{% endif %}>
+                Transfer
+            </option>
+            <option value="mint" {% if selected_type == "mint" %}selected{% endif %}>
+                Mint
+            </option>
+            <option value="register_account" {% if selected_type == "register_account" %}selected{% endif %}>
+                Register account
+            </option>
+        </select>
+
+        <button type="submit">Gözle</button>
+        <a href="{% url 'administration:transactions' %}">Arassala</a>
+    </form>
+
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Blok</th>
+                    <th>Tranzaksiýa hash</th>
+                    <th>Görnüşi</th>
+                    <th>Ugradan</th>
+                    <th>Alýan</th>
+                    <th>Möçberi</th>
+                    <th>Wagty</th>
+                    <th>Ýagdaýy</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for tx in transactions %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'administration:block_detail' tx.height %}">
+                                #{{ tx.height }}
+                            </a>
+                        </td>
+
+                        <td class="hash-cell">
+                            <code>{{ tx.hash|default:"—" }}</code>
+                        </td>
+
+                        <td>
+                            {{ tx.transaction.type|default:"Näbelli" }}
+                        </td>
+
+                        <td class="hash-cell">
+                            {{ tx.transaction.sender|default:"—" }}
+                        </td>
+
+                        <td class="hash-cell">
+                            {% if tx.transaction.recipient %}
+                                {{ tx.transaction.recipient }}
+                            {% elif tx.transaction.address %}
+                                {{ tx.transaction.address }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if tx.amount_tmc %}
+                                {{ tx.amount_tmc }} TMC
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ tx.time|default:"—" }}
+                        </td>
+
+                        <td>
+                            {% if tx.result_code == 0 %}
+                                <span class="status-badge status-success">
+                                    Üstünlikli
+                                </span>
+                            {% elif tx.result_code == None %}
+                                <span class="status-badge">
+                                    Näbelli
+                                </span>
+                            {% else %}
+                                <span class="status-badge status-error">
+                                    Ýalňyşlyk
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            Häzirki wagtda tranzaksiýa ýok.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if total_pages > 1 %}
+    <div class="pagination">
+        {% if page > 1 %}
+            <a href="?page={{ page|add:'-1' }}" class="pagination-link">
+                Öňki
+            </a>
+        {% endif %}
+
+        <span class="pagination-info">
+            Sahypa {{ page }} / {{ total_pages }}
+        </span>
+
+        {% if page < total_pages %}
+            <a href="?page={{ page|add:'1' }}" class="pagination-link">
+                Indiki
+            </a>
+        {% endif %}
+    </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "administration/base.html" %}
+
+{% block title %}Sazlamalar | TMC Blockchain{% endblock %}
+{% block heading %}Sazlamalar{% endblock %}
+
+{% block content %}
+
+<div class="page-description">
+    <p>Administratiw paneliň we blockchain torunyň konfigurasiýasy.</p>
+</div>
+
+<div class="settings-section">
+
+    <div class="settings-section-heading">
+        <div>
+            <h2>Blockchain torunyň sazlamalary</h2>
+            <p>Esasy tor parametrleri</p>
+        </div>
+        <span class="settings-icon">◈</span>
+    </div>
+
+    <div class="settings-list">
+
+        <div class="settings-row">
+            <div>
+                <strong>Chain ID</strong>
+                <small>Blockchain torunyň identifikatory</small>
+            </div>
+            <code>{{ network_settings.chain_id }}</code>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Consensus algoritmi</strong>
+                <small>Konsensus protokoly</small>
+            </div>
+            <span>{{ network_settings.consensus }}</span>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Validator sany</strong>
+                <small>Meýilleşdirilen tor düwünleri</small>
+            </div>
+            <span>{{ network_settings.validators }}</span>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>ABCI port</strong>
+                <small>Application Blockchain Interface</small>
+            </div>
+            <code>{{ network_settings.abci_port }}</code>
+        </div>
+
+    </div>
+</div>
+
+<div class="settings-section">
+
+    <div class="settings-section-heading">
+        <div>
+            <h2>RPC birikmesi</h2>
+            <p>Blockchain bilen aragatnaşyk parametrleri</p>
+        </div>
+        <span class="settings-icon">⌘</span>
+    </div>
+
+    <div class="settings-list">
+
+        <div class="settings-row">
+            <div>
+                <strong>RPC URL</strong>
+                <small>Esasy RPC salgysy</small>
+            </div>
+            <code>{{ network_settings.rpc_url }}</code>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Baglanyşyk ýagdaýy</strong>
+                <small>RPC serweriniň jogaby</small>
+            </div>
+
+            {% if network_settings.connected %}
+                <span class="settings-status connected">Baglanyşyk bar</span>
+            {% else %}
+                <span class="settings-status disconnected">Baglanyşyk ýok</span>
+            {% endif %}
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Soňky blok</strong>
+                <small>Blockchain beýikligi</small>
+            </div>
+            <span>{{ network_settings.latest_height }}</span>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>CometBFT wersiýasy</strong>
+                <small>RPC arkaly alnan maglumat</small>
+            </div>
+            <span>{{ network_settings.node_version }}</span>
+        </div>
+
+    </div>
+
+    {% if network_settings.error %}
+        <div class="settings-error">{{ network_settings.error }}</div>
+    {% endif %}
+
+</div>
+
+<div class="settings-section">
+
+    <div class="settings-section-heading">
+        <div>
+            <h2>TMC token parametrleri</h2>
+            <p>Sanly aktiwiň esasy konfigurasiýasy</p>
+        </div>
+        <span class="settings-icon">₮</span>
+    </div>
+
+    <div class="settings-list">
+
+        <div class="settings-row">
+            <div>
+                <strong>Token nyşany</strong>
+                <small>Token symbol</small>
+            </div>
+            <strong>TMC</strong>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Decimal sany</strong>
+                <small>Takyklyk derejesi</small>
+            </div>
+            <span>{{ network_settings.blockchain_decimals }}</span>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Maksimal teklip</strong>
+                <small>Maximum supply</small>
+            </div>
+            <strong>{{ network_settings.max_supply }}</strong>
+        </div>
+
+    </div>
+</div>
+
+<div class="settings-section">
+
+    <div class="settings-section-heading">
+        <div>
+            <h2>Ulgam maglumatlary</h2>
+            <p>Programma üpjünçiliginiň ýagdaýy</p>
+        </div>
+        <span class="settings-icon">⚙</span>
+    </div>
+
+    <div class="settings-list">
+
+        <div class="settings-row">
+            <div>
+                <strong>Django wersiýasy</strong>
+                <small>Web framework</small>
+            </div>
+            <span>{{ django_version }}</span>
+        </div>
+
+        <div class="settings-row">
+            <div>
+                <strong>Debug režimi</strong>
+                <small>Programma sazlamasy</small>
+            </div>
+
+            {% if debug_mode %}
+                <span class="settings-status disconnected">Işjeň</span>
+            {% else %}
+                <span class="settings-status connected">Öçürilen</span>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

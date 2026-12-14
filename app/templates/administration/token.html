@@ -1,0 +1,179 @@
+{% extends "administration/base.html" %}
+
+{% block title %}TMC Token | TMC Blockchain{% endblock %}
+{% block heading %}TMC Token{% endblock %}
+
+{% block content %}
+
+<div class="page-description">
+    <p>TMC tokeniniň üpjünçiligi, emissiýasy we çykarylan tokenleriň taryhy.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error">
+    <strong>Ýalňyşlyk:</strong> {{ error }}
+</div>
+{% endif %}
+
+<div class="token-overview-card">
+    <div class="token-overview-main">
+        <div class="token-symbol">TMC</div>
+        <div>
+            <h2>TMC Blockchain Token</h2>
+            <p>Tor ulgamynyň esasy sanly aktiwi</p>
+        </div>
+    </div>
+
+    <div class="token-overview-meta">
+        <div>
+            <span>Onluk belgiler</span>
+            <strong>{{ decimals }}</strong>
+        </div>
+        <div>
+            <span>Iň kiçi birlik</span>
+            <strong>{{ unit }} minor units = 1 TMC</strong>
+        </div>
+    </div>
+</div>
+
+<div class="token-stats-grid">
+
+    <div class="token-stat-card">
+        <span class="token-stat-label">Emissiýanyň maksimal göwrümi</span>
+        <strong>{{ max_supply }}</strong>
+        <small>TMC</small>
+    </div>
+
+    <div class="token-stat-card">
+        <span class="token-stat-label">Aýlanyşykdaky möçberi</span>
+        <strong>{{ circulating_supply }}</strong>
+        <small>TMC</small>
+    </div>
+
+    <div class="token-stat-card">
+        <span class="token-stat-label">Dolanşyga goýberlen tokernleriň möçberi</span>
+        <strong>{{ total_minted }}</strong>
+        <small>TMC · Mint taryhy boýunça</small>
+    </div>
+
+    <div class="token-stat-card">
+        <span class="token-stat-label">Galan möçberi</span>
+        <strong>{{ remaining_supply }}</strong>
+        <small>TMC</small>
+    </div>
+
+</div>
+
+<div class="content-panel token-supply-panel">
+
+    <div class="panel-header">
+        <h2>Token üpjünçiligi</h2>
+        <span class="panel-count">{{ supply_percentage }}%</span>
+    </div>
+
+    <div class="token-progress-content">
+        <div class="token-progress-labels">
+            <span>Ulanylan üpjünçilik</span>
+            <strong>{{ supply_percentage }}%</strong>
+        </div>
+
+        <div class="token-progress-track">
+            <div
+                class="token-progress-fill"
+                style="width: {% if supply_percentage > 100 %}100{% else %}{{ supply_percentage }}{% endif %}%"
+            ></div>
+        </div>
+
+        <div class="token-progress-footer">
+            <span>{{ circulating_supply }} TMC</span>
+            <span>{{ max_supply }} TMC</span>
+        </div>
+    </div>
+
+</div>
+
+<div class="token-summary-grid">
+
+    <div class="token-summary-card">
+        <span>Hasaplaryň sany</span>
+        <strong>{{ account_count }}</strong>
+    </div>
+
+    <div class="token-summary-card">
+        <span>Mint tranzaksiýalarynyň sany</span>
+        <strong>{{ mint_count }}</strong>
+    </div>
+
+</div>
+
+<div class="content-panel">
+
+    <div class="panel-header">
+        <h2>Emissiýa edilen "Mint" tranzaksiýalary</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>Blok</th>
+                    <th>Tranzaksiýa hash</th>
+                    <th>Alyjy</th>
+                    <th>Möçber</th>
+                    <th>Ýagdaýy</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for tx in mint_transactions %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+
+                    <td>
+                        {% if tx.height %}
+                            <a href="{% url 'administration:block_detail' tx.height %}">
+                                #{{ tx.height }}
+                            </a>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td class="hash-cell">
+                        <code>{{ tx.hash|default:"—" }}</code>
+                    </td>
+
+                    <td class="hash-cell">
+                        <code>{{ tx.transaction.recipient|default:"—" }}</code>
+                    </td>
+
+                    <td class="token-amount">
+                        {{ tx.amount_tmc }} TMC
+                    </td>
+
+                    <td>
+                        {% if tx.result_code == 0 %}
+                            <span class="status-badge status-success">Üstünlikli</span>
+                        {% elif tx.result_code is None %}
+                            <span class="status-badge">Näbelli</span>
+                        {% else %}
+                            <span class="status-badge status-error">Ýalňyşlyk</span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        Häzirki wagta çenli Mint tranzaksiýasy ýok.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

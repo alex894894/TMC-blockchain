@@ -1,3 +1,4 @@
+
 {% extends "administration/base.html" %}
 
 {% block title %}Bloklar | TMC Blockchain{% endblock %}
@@ -5,71 +6,156 @@
 
 {% block content %}
 
-<div class="cards">
-    <div class="card">
-        <p>Blockchain-däki bloklaryň sany</p>
-        <h2>{{ total_blocks }}</h2>
-    </div>
-    <div class="card">
-        <p>Häzirki sahypa</p>
-        <h2>{{ page }} / {{ total_pages }}</h2>
-    </div>
-</div>
+<div class="blocks-page">
 
-<div class="panel">
-    <h2>Bloklaryň taryhy</h2>
+    <!-- Statistics -->
+
+    <div class="blocks-stats">
+
+        <div class="card blocks-stat-card">
+            <p>Blockchain-däki bloklaryň sany</p>
+            <h2>{{ total_blocks }}</h2>
+        </div>
+
+        <div class="card blocks-stat-card">
+            <p>Häzirki sahypa</p>
+            <h2>{{ page }} / {{ total_pages }}</h2>
+        </div>
+
+        <div class="card blocks-stat-card">
+            <p>Bu sahypadaky bloklar</p>
+            <h2>{{ blocks|length }}</h2>
+        </div>
+
+    </div>
+
+    <!-- Blocks heading -->
+
+    <div class="blocks-section-header">
+        <div>
+            <h2>Bloklaryň taryhy</h2>
+            <p>Blockchain torunda döredilen bloklar</p>
+        </div>
+
+        <span class="blocks-count">
+            {{ total_blocks }} blok
+        </span>
+    </div>
+
+    <!-- Errors -->
 
     {% if error %}
-        <p class="status">Ýalňyşlyk: {{ error }}</p>
+
+        <div class="blocks-message blocks-error">
+            <strong>Ýalňyşlyk</strong>
+            <p>{{ error }}</p>
+        </div>
 
     {% elif blocks %}
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Height</th>
-                    <th>Block Hash</th>
-                    <th>Timestamp</th>
-                    <th>Transactions</th>
-                    <th>Chain ID</th>
-                </tr>
-            </thead>
 
-            <tbody>
-                {% for block in blocks %}
-                    <tr>
-                        <td>
-                            <a href="{% url 'administration:block_detail' block.height %}">
-                                #{{ block.height }}
-                            </a>
-                        </td>
+        <!-- Block grid -->
 
-                        <td class="hash-cell">
-                            {{ block.hash }}
-                        </td>
+        <div class="blocks-grid">
 
-                        <td>{{ block.time }}</td>
-                        <td>{{ block.num_txs }}</td>
-                        <td>{{ block.chain_id }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            {% for block in blocks %}
 
-        <div class="pagination">
-            {% if page > 1 %}
-                <a href="?page={{ page|add:'-1' }}">← Öňki</a>
-            {% endif %}
+                <a
+                    href="{% url 'administration:block_detail' block.height %}"
+                    class="block-tile"
+                    title="Blok #{{ block.height }} barada jikme-jik maglumat"
+                >
 
-            <span>{{ page }} / {{ total_pages }}</span>
+                    <div class="block-tile-top">
+                        <span class="block-label">BLOCK</span>
 
-            {% if page < total_pages %}
-                <a href="?page={{ page|add:'1' }}">Indiki →</a>
-            {% endif %}
+                        <span class="block-indicator"></span>
+                    </div>
+
+                    <div class="block-height">
+                        #{{ block.height }}
+                    </div>
+
+                    <div class="block-tile-divider"></div>
+
+                    <div class="block-tile-info">
+
+                        <div class="block-tile-row">
+                            <span>Transactions</span>
+                            <strong>{{ block.num_txs }}</strong>
+                        </div>
+
+                        <div class="block-tile-row">
+                            <span>Timestamp</span>
+                            <strong>{{ block.time|date:"H:i:s" }}</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="block-tile-hash">
+                        <span>BLOCK HASH</span>
+                        <code>{{ block.hash|slice:":12" }}...</code>
+                    </div>
+
+                    <div class="block-tile-footer">
+                        <span>Height {{ block.height }}</span>
+                        <span>View details →</span>
+                    </div>
+
+                </a>
+
+            {% endfor %}
+
+        </div>
+
+        <!-- Pagination -->
+
+        <div class="blocks-pagination">
+
+            <div class="pagination-info">
+                Sahypa {{ page }} / {{ total_pages }}
+            </div>
+
+            <div class="pagination-controls">
+
+                {% if page > 1 %}
+                    <a href="?page={{ page|add:'-1' }}"
+                       class="pagination-button">
+                        ← Öňki
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        ← Öňki
+                    </span>
+                {% endif %}
+
+                <span class="pagination-current">
+                    {{ page }}
+                </span>
+
+                {% if page < total_pages %}
+                    <a href="?page={{ page|add:'1' }}"
+                       class="pagination-button">
+                        Indiki →
+                    </a>
+                {% else %}
+                    <span class="pagination-button disabled">
+                        Indiki →
+                    </span>
+                {% endif %}
+
+            </div>
+
         </div>
 
     {% else %}
-        <p class="muted">Blok maglumatlary tapylmady.</p>
+
+        <div class="blocks-message">
+            <h3>Blok maglumatlary tapylmady</h3>
+            <p>Häzirki wagtda görkezmek üçin blok ýok.</p>
+        </div>
+
     {% endif %}
+
 </div>
 
 {% endblock %}

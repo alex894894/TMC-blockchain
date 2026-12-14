@@ -1,0 +1,72 @@
+{% extends "administration/base.html" %}
+
+{% block title %}Ulgam žurnallary | TMC Blockchain{% endblock %}
+{% block heading %}Ulgam žurnallary{% endblock %}
+
+{% block content %}
+
+<div class="page-description">
+    <p>Ulgamyň işleýşi bilen bagly ýazgylary we tehniki wakalary görmek.</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+
+<div class="content-panel">
+
+    <div class="panel-header">
+        <h2>Ulgam ýazgylary</h2>
+        <span class="panel-count">Görkezilen: {{ logs|length }}</span>
+    </div>
+
+    <form method="get" class="log-filter-form">
+        <select name="level">
+            <option value="">Ähli derejeler</option>
+            <option value="INFO" {% if selected_level == "INFO" %}selected{% endif %}>INFO</option>
+            <option value="WARNING" {% if selected_level == "WARNING" %}selected{% endif %}>WARNING</option>
+            <option value="ERROR" {% if selected_level == "ERROR" %}selected{% endif %}>ERROR</option>
+            <option value="CRITICAL" {% if selected_level == "CRITICAL" %}selected{% endif %}>CRITICAL</option>
+        </select>
+
+        <button type="submit">Süzgüç</button>
+        <a href="{% url 'administration:logs' %}">Arassala</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Wagt</th>
+                    <th>Dereje</th>
+                    <th>Maglumat</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="log-time">{{ log.timestamp }}</td>
+
+                    <td>
+                        <span class="log-level log-{{ log.level|lower }}">
+                            {{ log.level }}
+                        </span>
+                    </td>
+
+                    <td class="log-message">{{ log.message }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="empty-state">
+                        Ulgam ýazgylary ýok.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}
