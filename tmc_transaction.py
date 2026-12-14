@@ -13,6 +13,7 @@ from tmc_constants import MAX_INTEGER
 DOMAIN = b"TMC-TRANSACTION-V1\x00"
 REGISTER_DOMAIN = b"TMC-REGISTER-V1\x00"
 MINT_DOMAIN = b"TMC-MINT-V1\x00"
+GOVERNANCE_DOMAIN = b"TMC-GOVERNANCE-V1\x00"
 
 def generate_keypair():
     """Create an Ed25519 private/public key pair."""
@@ -78,6 +79,17 @@ def transaction_signing_bytes(transaction):
         }
 
         return MINT_DOMAIN + canonical_json(fields)
+
+    if transaction["type"] in ("freeze_account", "unfreeze_account"):
+        fields = {
+            "type": transaction["type"],
+            "address": transaction["address"],
+            "reason": transaction["reason"],
+            "nonce": transaction["nonce"],
+            "public_key": transaction["public_key"],
+        }
+
+        return GOVERNANCE_DOMAIN + canonical_json(fields)
 
     raise ValueError("Tranzaksiýanyň görnüşi nädogry.")
 
@@ -185,6 +197,88 @@ def create_signed_mint_transaction(
 
     return transaction
 
+def create_signed_governance_transaction(
+    governance_private_key,
+    transaction_type,
+    address,
+    reason,
+    nonce,
+):
+    """Toruň hasabyny doňdurmak ýa-da doňuny aýyrmak üçin gol çekmek."""
+
+    if not isinstance(governance_private_key, Ed25519PrivateKey):
+        raise ValueError("Dolandyryş açary nädogry.")
+
+    if transaction_type not in ("freeze_account", "unfreeze_account"):
+        raise ValueError("Dolandyryş buýrugynyň görnüşi nädogry.")
+
+    if not isinstance(address, str) or not address.strip():
+        raise ValueError("Hasabyň salgysy boş bolmaly däl.")
+
+    if len(address) > 128:
+        raise ValueError("Hasabyň salgysy rugsat edilen çäkden uzyn.")
+
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError("Sebäp görkezilmeli.")
+
+    reason = reason.strip()
+
+    if len(reason) > 500:
+        raise ValueError("Sebäp 500 nyşandan köp bolmaly däl.")
+
+    if type(nonce) is not int or not 0 < nonce <= MAX_INTEGER:
+        raise ValueError("Dolandyryş nonce bahasy nädogry.")
+
+    public_key = governance_private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+
+    transaction = {
+        "type": transaction_type,
+        "address": address,
+        "reason": reason,
+        "nonce": nonce,
+        "public_key": public_key.hex(),
+    }
+
+    signature = governance_private_key.sign(
+        transaction_signing_bytes(transaction)
+    )
+
+    transaction["signature"] = signature.hex()
+
+    return transaction
+
+
+def create_signed_freeze_transaction(
+    governance_private_key,
+    address,
+    reason,
+    nonce,
+):
+    return create_signed_governance_transaction(
+        governance_private_key,
+        "freeze_account",
+        address,
+        reason,
+        nonce,
+    )
+
+
+def create_signed_unfreeze_transaction(
+    governance_private_key,
+    address,
+    reason,
+    nonce,
+):
+    return create_signed_governance_transaction(
+        governance_private_key,
+        "unfreeze_account",
+        address,
+        reason,
+        nonce,
+    )
 
 
 def verify_transaction(transaction):
@@ -273,6 +367,43 @@ def verify_transaction(transaction):
                 return False
 
             if not 0 < transaction["amount_minor"] <= MAX_INTEGER:
+                return False
+
+            if type(transaction["nonce"]) is not int:
+                return False
+
+            if not 0 < transaction["nonce"] <= MAX_INTEGER:
+                return False
+        
+        elif tx_type in ("freeze_account", "unfreeze_account"):
+            expected_fields = {
+                "type",
+                "address",
+                "reason",
+                "nonce",
+                "public_key",
+                "signature",
+            }
+
+            if set(transaction.keys()) != expected_fields:
+                return False
+
+            if not isinstance(transaction["address"], str):
+                return False
+
+            if not transaction["address"].strip():
+                return False
+
+            if len(transaction["address"]) > 128:
+                return False
+
+            if not isinstance(transaction["reason"], str):
+                return False
+
+            if not transaction["reason"].strip():
+                return False
+
+            if len(transaction["reason"]) > 500:
                 return False
 
             if type(transaction["nonce"]) is not int:

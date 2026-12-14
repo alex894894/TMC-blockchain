@@ -106,6 +106,12 @@ class TMCStorage:
                     ADD COLUMN issuer_nonce INTEGER NOT NULL DEFAULT 0
                     CHECK (issuer_nonce >= 0)
                 """)
+            if "governance_nonce" not in chain_state_columns:
+                connection.execute("""
+                    ALTER TABLE chain_state
+                    ADD COLUMN governance_nonce INTEGER NOT NULL DEFAULT 0
+                    CHECK (governance_nonce >= 0)
+                """)
 
     def register_account(
         self,
@@ -374,6 +380,12 @@ class TMCStorage:
 
                 if recipient_account is None:
                     raise ValueError("Recipient account does not exist")
+                                
+                if sender_account["frozen"]:
+                    raise ValueError("Iberijiniň hasaby doňdurylan.")
+
+                if recipient_account["frozen"]:
+                    raise ValueError("Alyjynyň hasaby doňdurylan.")
 
                 # Nonce çägini we yzygiderliligini barlamak.
                 if sender_account["nonce"] >= MAX_INTEGER:
@@ -392,11 +404,6 @@ class TMCStorage:
                         "Recipient balance would exceed the maximum value"
                     )
 
-                if sender_account["frozen"]:
-                    raise ValueError("Iberijiniň hasaby doňdurylan.")
-
-                if recipient_account["frozen"]:
-                    raise ValueError("Alyjynyň hasaby doňdurylan.")
                 # Iberijiniň balansyny we nonce bahasyny täzelemek.
                 connection.execute(
                     """
@@ -449,7 +456,7 @@ class TMCStorage:
     def get_chain_state(self):
         with self.connect() as connection:
             row = connection.execute("""
-                SELECT height, app_hash, issuer_nonce
+                SELECT height, app_hash, issuer_nonce, governance_nonce
                 FROM chain_state
                 WHERE id = 1
             """).fetchone()
@@ -458,6 +465,7 @@ class TMCStorage:
             "height": row["height"],
             "app_hash": row["app_hash"],
             "issuer_nonce": row["issuer_nonce"],
+            "governance_nonce": row["governance_nonce"],
         }
 
     def save_committed_state(
@@ -466,6 +474,7 @@ class TMCStorage:
         height,
         app_hash,
         issuer_nonce=0,
+        governance_nonce=0,
     ):
         # Blok beýikligini barlamak.
         if type(height) is not int:
@@ -480,6 +489,12 @@ class TMCStorage:
 
         if not 0 <= issuer_nonce <= MAX_INTEGER:
             raise ValueError("Issuer nonce rugsat edilen çäkden çykýar.")
+
+        if type(governance_nonce) is not int:
+            raise ValueError("Governance nonce bitewi san bolmaly.")
+
+        if not 0 <= governance_nonce <= MAX_INTEGER:
+            raise ValueError("Governance nonce rugsat edilen çäkden çykýar.")
 
         if not isinstance(app_hash, str):
             raise ValueError("Blok hash-y nädogry.")        
@@ -518,6 +533,11 @@ class TMCStorage:
 
             if public_key is not None and not isinstance(public_key, str):
                 raise ValueError("Public key nädogry.")
+            
+            frozen = account.get("frozen", 0)
+
+            if type(frozen) is not int or frozen not in (0, 1):
+                raise ValueError("Hasabyň frozen ýagdaýy nädogry.")
 
         # Ähli barlaglar üstünlikli geçenden soň maglumatlary ýazmak.
         with self.connect() as connection:
@@ -528,15 +548,17 @@ class TMCStorage:
                     address,
                     balance_minor,
                     nonce,
-                    public_key
+                    public_key,
+                    frozen
                 )
-                VALUES (?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?)
             """, [
                 (
                     address,
                     account["balance_minor"],
                     account["nonce"],
                     account.get("public_key"),
+                    account.get("frozen", 0),
                 )
                 for address, account in sorted(accounts.items())
             ])
@@ -545,6 +567,12 @@ class TMCStorage:
                 UPDATE chain_state
                 SET height = ?,
                     app_hash = ?,
-                    issuer_nonce = ?
+                    issuer_nonce = ?,
+                    governance_nonce = ?
                 WHERE id = 1
-            """, (height, app_hash, issuer_nonce))
+            """, (
+                height,
+                app_hash,
+                issuer_nonce,
+                governance_nonce,
+            ))

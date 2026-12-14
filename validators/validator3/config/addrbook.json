@@ -3,52 +3,6 @@
 	"addrs": [
 		{
 			"addr": {
-				"id": "2cd9640ab813a50eb4bc556c65fe5ac5007cf34c",
-				"ip": "172.18.0.8",
-				"port": 26656
-			},
-			"src": {
-				"id": "288835d7765b0c82e07be435e85fc500bd5b014d",
-				"ip": "0.0.0.0",
-				"port": 26656
-			},
-			"buckets": [
-				181,
-				235,
-				146,
-				13
-			],
-			"attempts": 120,
-			"bucket_type": 1,
-			"last_attempt": "2026-12-14T05:27:58.7905775Z",
-			"last_success": "0001-01-01T00:00:00Z",
-			"last_ban_time": "0001-01-01T00:00:00Z"
-		},
-		{
-			"addr": {
-				"id": "e211567edbfeeb1294551b973aa8f886e0ce15fb",
-				"ip": "172.18.0.6",
-				"port": 26656
-			},
-			"src": {
-				"id": "2cd9640ab813a50eb4bc556c65fe5ac5007cf34c",
-				"ip": "0.0.0.0",
-				"port": 26656
-			},
-			"buckets": [
-				181,
-				235,
-				146,
-				13
-			],
-			"attempts": 24,
-			"bucket_type": 1,
-			"last_attempt": "2026-12-14T04:55:17.5082944Z",
-			"last_success": "0001-01-01T00:00:00Z",
-			"last_ban_time": "0001-01-01T00:00:00Z"
-		},
-		{
-			"addr": {
 				"id": "1bfc5d63fec482fe1990a02fa11ce86fd0834030",
 				"ip": "172.18.0.7",
 				"port": 26656
@@ -64,9 +18,9 @@
 				146,
 				13
 			],
-			"attempts": 26,
+			"attempts": 27,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-14T05:27:58.7909981Z",
+			"last_attempt": "2026-12-14T12:32:18.9549789Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		},
@@ -87,9 +41,55 @@
 				146,
 				13
 			],
-			"attempts": 17,
+			"attempts": 18,
 			"bucket_type": 1,
-			"last_attempt": "2026-12-14T05:27:58.7903345Z",
+			"last_attempt": "2026-12-14T12:32:18.9551443Z",
+			"last_success": "0001-01-01T00:00:00Z",
+			"last_ban_time": "0001-01-01T00:00:00Z"
+		},
+		{
+			"addr": {
+				"id": "2cd9640ab813a50eb4bc556c65fe5ac5007cf34c",
+				"ip": "172.18.0.8",
+				"port": 26656
+			},
+			"src": {
+				"id": "288835d7765b0c82e07be435e85fc500bd5b014d",
+				"ip": "0.0.0.0",
+				"port": 26656
+			},
+			"buckets": [
+				181,
+				235,
+				146,
+				13
+			],
+			"attempts": 130,
+			"bucket_type": 1,
+			"last_attempt": "2026-12-14T12:52:48.9563464Z",
+			"last_success": "0001-01-01T00:00:00Z",
+			"last_ban_time": "0001-01-01T00:00:00Z"
+		},
+		{
+			"addr": {
+				"id": "e211567edbfeeb1294551b973aa8f886e0ce15fb",
+				"ip": "172.18.0.6",
+				"port": 26656
+			},
+			"src": {
+				"id": "2cd9640ab813a50eb4bc556c65fe5ac5007cf34c",
+				"ip": "0.0.0.0",
+				"port": 26656
+			},
+			"buckets": [
+				181,
+				235,
+				146,
+				13
+			],
+			"attempts": 25,
+			"bucket_type": 1,
+			"last_attempt": "2026-12-14T12:32:18.9549922Z",
 			"last_success": "0001-01-01T00:00:00Z",
 			"last_ban_time": "0001-01-01T00:00:00Z"
 		}

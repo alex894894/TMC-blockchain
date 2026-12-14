@@ -71,6 +71,9 @@ class TMCApp(
         # Emitentiň ýagdaýyny dikeltmek
         self.issuer_nonce = saved_state["issuer_nonce"]
 
+        # Toruň dolandyryş buýruklarynyň nonce ýagdaýy
+        self.governance_nonce = saved_state.get("governance_nonce", 0)
+
         # Emitentiň açyk açaryny daşky gurşawdan almak
         issuer_public_key_hex = os.getenv("TMC_ISSUER_PUBLIC_KEY")
 
@@ -86,6 +89,28 @@ class TMCApp(
                 raise ValueError("Emitentiň açyk açary 32 baýt bolmaly.")
 
             self.issuer_public_key = issuer_public_key
+
+        # Toruň dolandyryş açaryny daşky gurşawdan almak
+        governance_public_key_hex = os.getenv("TMC_GOVERNANCE_PUBLIC_KEY")
+
+        self.governance_public_key = None
+
+        if governance_public_key_hex:
+            try:
+                governance_public_key = bytes.fromhex(
+                    governance_public_key_hex
+                )
+            except ValueError as exc:
+                raise ValueError(
+                    "Toruň dolandyryş açary nädogry."
+                ) from exc
+
+            if len(governance_public_key) != 32:
+                raise ValueError(
+                    "Toruň dolandyryş açary 32 baýt bolmaly."
+                )
+
+            self.governance_public_key = governance_public_key
 
         saved_hash = saved_state["app_hash"]
 
@@ -113,6 +138,7 @@ class TMCApp(
             calculated_hash = self._state_hash(
                 accounts,
                 self.issuer_nonce,
+                self.governance_nonce,
             )
 
             if calculated_hash != stored_hash:
@@ -135,6 +161,7 @@ class TMCApp(
         self.pending_hash = None
         self.pending_accounts = None
         self.pending_issuer_nonce = None
+        self.pending_governance_nonce = None
 
     @property
     def logger(self) -> logging.Logger:
@@ -152,25 +179,50 @@ class TMCApp(
         return self
 
     @staticmethod
-    def _state_hash(accounts, issuer_nonce=0):
+    def _state_hash(
+        accounts,
+        issuer_nonce=0,
+        governance_nonce=0,
+    ):
         # Hasaplary hemişe birmeňzeş tertipde kodlamak
-        account_state = [
-            {
+        include_frozen = (
+            governance_nonce > 0
+            or any(
+                account.get("frozen", 0)
+                for account in accounts.values()
+            )
+        )
+
+        account_state = []
+
+        for address, account in sorted(accounts.items()):
+            item = {
                 "address": address,
                 "balance_minor": account["balance_minor"],
                 "nonce": account["nonce"],
                 "public_key": account["public_key"],
             }
-            for address, account in sorted(accounts.items())
-        ]
 
-        # Köne bloklaryň hash formatyny saklamak
-        if issuer_nonce == 0:
+            if include_frozen:
+                item["frozen"] = bool(account.get("frozen", 0))
+
+            account_state.append(item)
+
+        # Öňki bloklaryň hash formatyny üýtgetmezlik
+        if issuer_nonce == 0 and governance_nonce == 0:
             state = account_state
+
+        elif governance_nonce == 0:
+            state = {
+                "accounts": account_state,
+                "issuer_nonce": issuer_nonce,
+            }
+
         else:
             state = {
                 "accounts": account_state,
                 "issuer_nonce": issuer_nonce,
+                "governance_nonce": governance_nonce,
             }
 
         encoded = json.dumps(
@@ -182,8 +234,14 @@ class TMCApp(
 
         return hashlib.sha256(encoded).digest()
 
-    def _apply_transaction(self, accounts, raw_tx, issuer_nonce=0):
-    # Tranzaksiýanyň görnüşini we goluny barlamak
+    def _apply_transaction(
+        self,
+        accounts,
+        raw_tx,
+        issuer_nonce=0,
+        governance_nonce=0,
+    ):
+        # Tranzaksiýanyň görnüşini we goluny barlamak
         tx = decode_transaction(raw_tx)
 
         # Täze hasaby hasaba almak
@@ -198,9 +256,10 @@ class TMCApp(
                 "balance_minor": 0,
                 "nonce": 0,
                 "public_key": tx["public_key"],
+                "frozen": 0,
             }
 
-            return issuer_nonce
+            return issuer_nonce, governance_nonce
 
         # TMC çykarmak
         if tx["type"] == "mint":
@@ -222,25 +281,74 @@ class TMCApp(
             if recipient is None:
                 raise ValueError("TMC alyjysynyň hasaby tapylmady.")
 
+            if recipient.get("frozen", 0):
+                raise ValueError("Alyjynyň hasaby doňdurylan.")
+
             amount = tx["amount_minor"]
 
-            # Ulgamdaky ähli hasaplaryň umumy balansyny hasaplamak
             total_supply_minor = sum(
                 account["balance_minor"]
                 for account in accounts.values()
             )
 
-            # TMC çykaryşynyň iň ýokary çägini barlamak
             if amount > MAX_SUPPLY_MINOR - total_supply_minor:
                 raise ValueError("TMC çykaryşynyň iň ýokary çägi geçilýär.")
 
             if recipient["balance_minor"] > MAX_INTEGER - amount:
                 raise ValueError("Alyjynyň balansy rugsat edilen çäkden geçýär.")
 
-            # TMC serişdelerini hasaba goşmak
             recipient["balance_minor"] += amount
 
-            return tx["nonce"]
+            return tx["nonce"], governance_nonce
+
+        # Hasaby doňdurmak ýa-da doňuny aýyrmak
+        if tx["type"] in ("freeze_account", "unfreeze_account"):
+
+            if self.governance_public_key is None:
+                raise ValueError(
+                    "Toruň dolandyryş açary sazlanmady."
+                )
+
+            if tx["public_key"] != self.governance_public_key.hex():
+                raise ValueError(
+                    "Toruň dolandyryş açary gabat gelmeýär."
+                )
+
+            if governance_nonce >= MAX_INTEGER:
+                raise ValueError(
+                    "Dolandyryş nonce çägi doldu."
+                )
+
+            if tx["nonce"] != governance_nonce + 1:
+                raise ValueError(
+                    "Dolandyryş nonce bahasy nädogry."
+                )
+
+            address = tx["address"]
+            account = accounts.get(address)
+
+            if account is None:
+                raise ValueError(
+                    "Doňduryljak hasap tapylmady."
+                )
+
+            if tx["type"] == "freeze_account":
+                if account.get("frozen", 0):
+                    raise ValueError(
+                        "Bu hasap eýýäm doňdurylan."
+                    )
+
+                account["frozen"] = 1
+
+            else:
+                if not account.get("frozen", 0):
+                    raise ValueError(
+                        "Bu hasap doňdurylmadyk."
+                    )
+
+                account["frozen"] = 0
+
+            return issuer_nonce, tx["nonce"]
 
         # Adaty töleg tranzaksiýasy
         if tx["type"] != "transfer":
@@ -257,6 +365,12 @@ class TMCApp(
 
         if recipient is None:
             raise ValueError("Alyjynyň hasaby tapylmady.")
+
+        if sender.get("frozen", 0):
+            raise ValueError("Iberijiniň hasaby doňdurylan.")
+
+        if recipient.get("frozen", 0):
+            raise ValueError("Alyjynyň hasaby doňdurylan.")
 
         if sender_address == recipient_address:
             raise ValueError("Bir hasapdan şol bir hasaba töleg bolmaýar.")
@@ -278,12 +392,11 @@ class TMCApp(
         if recipient["balance_minor"] > MAX_INTEGER - amount:
             raise ValueError("Alyjynyň balansy rugsat edilen çäkden geçýär.")
 
-        # Üýtgeşmeler diňe wagtlaýyn ýagdaýda ýerine ýetirilýär
         sender["balance_minor"] -= amount
         sender["nonce"] = tx["nonce"]
         recipient["balance_minor"] += amount
 
-        return issuer_nonce
+        return issuer_nonce, governance_nonce
 
     async def info(self, req: RequestInfo) -> ResponseInfo:
         return ResponseInfo(
@@ -323,6 +436,7 @@ class TMCApp(
         self.app_hash = self._state_hash(
             accounts,
             self.issuer_nonce,
+            self.governance_nonce,
         )
 
         # Başlangyç ýagdaýy maglumatlar bazasyna ýazmak
@@ -331,6 +445,7 @@ class TMCApp(
             height=0,
             app_hash=self.app_hash.hex(),
             issuer_nonce=self.issuer_nonce,
+            governance_nonce=self.governance_nonce,
         )
 
         self.height = 0
@@ -343,12 +458,16 @@ class TMCApp(
         # Tranzaksiýanyň deslapky barlagy
         try:
             accounts = self.storage.get_all_accounts()
-            issuer_nonce = self.storage.get_chain_state()["issuer_nonce"]
+            chain_state = self.storage.get_chain_state()
+
+            issuer_nonce = chain_state["issuer_nonce"]
+            governance_nonce = chain_state.get("governance_nonce", 0)
 
             self._apply_transaction(
                 accounts,
                 req.tx,
                 issuer_nonce,
+                governance_nonce,
             )
 
         except (ValueError, TypeError, KeyError, OverflowError) as exc:
@@ -405,6 +524,7 @@ class TMCApp(
                     "issuer_nonce": self.issuer_nonce,
                     "total_supply_minor": total_supply_minor,
                     "max_supply_minor": MAX_SUPPLY_MINOR,
+                    "governance_nonce": self.governance_nonce,
                 }
 
                 return ResponseQuery(
@@ -435,7 +555,9 @@ class TMCApp(
     ) -> ResponsePrepareProposal:
         # Teklip üçin hasaplaryň wagtlaýyn ýagdaýyny almak
         accounts = self.storage.get_all_accounts()
-        issuer_nonce = self.storage.get_chain_state()["issuer_nonce"]
+        chain_state = self.storage.get_chain_state()
+        issuer_nonce = chain_state["issuer_nonce"]
+        governance_nonce = chain_state.get("governance_nonce", 0)
         selected_txs = []
         total_bytes = 0
         max_bytes = max(0, req.max_tx_bytes)
@@ -451,11 +573,14 @@ class TMCApp(
             candidate_accounts = copy.deepcopy(accounts)
 
             try:
-                candidate_issuer_nonce = self._apply_transaction(
-                    candidate_accounts,
-                    raw_tx,
-                    issuer_nonce,
-                )
+                candidate_issuer_nonce, candidate_governance_nonce = (
+                    self._apply_transaction(
+                        candidate_accounts,
+                        raw_tx,
+                        issuer_nonce,
+                        governance_nonce,
+                    )
+            )
             except (ValueError, TypeError, KeyError, OverflowError):
                 # Nädogry tranzaksiýany teklibe goşmazlyk
                 continue
@@ -463,6 +588,7 @@ class TMCApp(
             # Diňe dogry tranzaksiýany we onuň ýagdaýyny kabul etmek
             selected_txs.append(raw_tx)
             issuer_nonce = candidate_issuer_nonce
+            governance_nonce = candidate_governance_nonce
             total_bytes += tx_size
             accounts = candidate_accounts
 
@@ -474,14 +600,17 @@ class TMCApp(
     ) -> ResponseProcessProposal:
         # Teklipdäki ähli tranzaksiýalary wagtlaýyn barlamak
         accounts = self.storage.get_all_accounts()
-        issuer_nonce = self.storage.get_chain_state()["issuer_nonce"]
+        chain_state = self.storage.get_chain_state()
+        issuer_nonce = chain_state["issuer_nonce"]
+        governance_nonce = chain_state.get("governance_nonce", 0)
 
         try:
             for raw_tx in req.txs:
-                issuer_nonce = self._apply_transaction(
+                issuer_nonce, governance_nonce = self._apply_transaction(
                     accounts,
                     raw_tx,
                     issuer_nonce,
+                    governance_nonce,
                 )
         except (ValueError, TypeError, KeyError, OverflowError):
             return ResponseProcessProposal(
@@ -511,7 +640,10 @@ class TMCApp(
 
         # Tassyklanan ýagdaýdan wagtlaýyn nusga almak
         accounts = self.storage.get_all_accounts()
-        issuer_nonce = self.storage.get_chain_state()["issuer_nonce"]
+
+        chain_state = self.storage.get_chain_state()
+        issuer_nonce = chain_state["issuer_nonce"]
+        governance_nonce = chain_state.get("governance_nonce", 0)
 
         # Blok beýikligini barlamak
         if req.height != self.height + 1:
@@ -522,15 +654,18 @@ class TMCApp(
         # Ähli tranzaksiýalary wagtlaýyn ýagdaýda barlamak
         try:
             for raw_tx in req.txs:
-                issuer_nonce = self._apply_transaction(
+                issuer_nonce, governance_nonce = self._apply_transaction(
                     accounts,
                     raw_tx,
                     issuer_nonce,
+                    governance_nonce,
                 )
 
-        except (ValueError, TypeError, KeyError, OverflowError):
+        except (ValueError, TypeError, KeyError, OverflowError):            
+            chain_state = self.storage.get_chain_state()
             accounts = self.storage.get_all_accounts()
-            issuer_nonce = self.storage.get_chain_state()["issuer_nonce"]
+            issuer_nonce = chain_state["issuer_nonce"]
+            governance_nonce = chain_state.get("governance_nonce", 0)
 
             results = [
                 ExecTxResult(
@@ -549,10 +684,15 @@ class TMCApp(
                 for _ in req.txs
             ]
 
-        new_hash = self._state_hash(accounts, issuer_nonce)
+        new_hash = self._state_hash(
+            accounts,
+            issuer_nonce,
+            governance_nonce,
+        )
 
         self.pending_height = req.height
         self.pending_issuer_nonce = issuer_nonce
+        self.pending_governance_nonce = governance_nonce
         self.pending_hash = new_hash
         self.pending_accounts = accounts
 
@@ -577,16 +717,19 @@ class TMCApp(
                 height=self.pending_height,
                 app_hash=self.pending_hash.hex(),
                 issuer_nonce=self.pending_issuer_nonce,
+                governance_nonce=self.pending_governance_nonce,
             )
 
             self.height = self.pending_height
             self.app_hash = self.pending_hash
             self.issuer_nonce = self.pending_issuer_nonce
+            self.governance_nonce = self.pending_governance_nonce
 
             self.pending_height = None
             self.pending_hash = None
             self.pending_accounts = None
             self.pending_issuer_nonce = None
+            self.pending_governance_nonce = None
 
         return ResponseCommit()
 
