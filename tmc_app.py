@@ -70,6 +70,7 @@ class TMCApp(
         self.height = saved_state["height"]
         # Emitentiň ýagdaýyny dikeltmek
         self.issuer_nonce = saved_state["issuer_nonce"]
+        
 
         # Toruň dolandyryş buýruklarynyň nonce ýagdaýy
         self.governance_nonce = saved_state.get("governance_nonce", 0)
